@@ -10,29 +10,29 @@ use App\Http\Controllers\Admin\LiturgieController;
 use App\Http\Controllers\Admin\ParoisseSettingsController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\AccueilController;
+use App\Http\Controllers\Public\AppInstallController;
 use App\Http\Controllers\Public\AvisController as PublicAvisController;
 use App\Http\Controllers\PublicIntentionController;
 use App\Http\Controllers\PublicParoisseController;
 use App\Http\Controllers\Super\ParoisseController;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => false, // Inscription désactivée
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+Route::get('/', [AccueilController::class, 'index'])->name('welcome');
+Route::get('/paroisses', [AccueilController::class, 'choisirParoisse'])->name('paroisses.choisir');
 
 Route::get('/dashboard', fn () => redirect()->route('admin.dashboard'))
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    // URL historique conservée (redirections et favoris) : elle renvoie vers
+    // l'espace du rôle, /super pour le super admin, /admin pour l'équipe.
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/admin/profile', [ProfileController::class, 'edit'])->name('admin.profile.edit');
+    Route::get('/super/profile', [ProfileController::class, 'edit'])
+        ->middleware('can:manage-paroisses')
+        ->name('super.profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
@@ -55,12 +55,21 @@ Route::post('/p/{paroisse}/avis', [PublicAvisController::class, 'store'])
     ->middleware('throttle:avis.creation')
     ->name('paroisse.avis.store');
 
+Route::get('/p/{paroisse}/app', [AppInstallController::class, 'show'])->name('paroisse.app.install');
+Route::get('/p/{paroisse}/app/manifest.webmanifest', [AppInstallController::class, 'manifest'])->name('paroisse.app.manifest');
+Route::post('/p/{paroisse}/app/abonnement', [AppInstallController::class, 'subscribe'])
+    ->middleware('throttle:app.abonnement')
+    ->name('paroisse.app.subscribe');
+Route::delete('/p/{paroisse}/app/abonnement', [AppInstallController::class, 'unsubscribe'])
+    ->name('paroisse.app.unsubscribe');
+
 Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/paroisse', [ParoisseSettingsController::class, 'edit'])->name('paroisse.edit');
     Route::put('/paroisse', [ParoisseSettingsController::class, 'update'])->name('paroisse.update');
     Route::get('/paroisse/qr-code', [ParoisseSettingsController::class, 'qrCode'])->name('paroisse.qr-code');
+    Route::get('/paroisse/qr-code-app', [ParoisseSettingsController::class, 'qrCodeApp'])->name('paroisse.qr-code-app');
 
     Route::get('/equipe', [TeamController::class, 'index'])->name('equipe.index');
     Route::post('/equipe', [TeamController::class, 'store'])->name('equipe.store');

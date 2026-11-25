@@ -93,7 +93,7 @@ const submit = () => {
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <Link
                     :href="route('login')"
-                    class="text-sm font-semibold text-spiritual-700 underline-offset-4 hover:underline dark:text-spiritual-300"
+                    class="text-sm font-semibold text-accent underline-offset-4 hover:underline dark:text-spiritual-300"
                 >
                     Déjà un compte ? Se connecter
                 </Link>

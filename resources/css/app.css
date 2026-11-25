@@ -5,7 +5,11 @@
 @layer base {
     /* Variables CSS pour la couleur d'accent personnalisée par paroisse */
     :root {
-        --accent: #1E40AF; /* Valeur par défaut spiritual-800 */
+        /* Triplets R G B : la couleur paroisse est posée sur <html> côté serveur */
+        --accent: 30 64 175;
+        --accent-hover: 27 58 157;
+        --accent-soft: 240 243 250;
+        --on-accent: 255 255 255;
     }
     
     /* Police système en fallback (Inter sera chargé via @fontsource plus tard) */
@@ -47,21 +51,36 @@
 
     /* Couleur d'accent propre à chaque paroisse */
     .accent-solid {
-        background-color: var(--accent, #1E40AF);
-        color: #fff;
+        background-color: rgb(var(--accent) / 1);
+        color: rgb(var(--on-accent) / 1);
     }
 
     .accent-text {
-        color: var(--accent, #1E40AF);
+        color: rgb(var(--accent) / 1);
     }
 
     .accent-border {
-        border-color: var(--accent, #1E40AF);
+        border-color: rgb(var(--accent) / 1);
     }
 
     .accent-soft {
-        background-color: #EFF6FF;
-        background-color: color-mix(in srgb, var(--accent, #1E40AF) 12%, white);
+        background-color: rgb(var(--accent-soft) / 1);
+    }
+}
+
+@layer utilities {
+    /* Zones sûres des téléphones à encoche */
+    .safe-area-inset-top {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .safe-area-inset-bottom {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Hauteur de la barre du bas + marge de respiration */
+    .pb-bottom-nav {
+        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
 }
 

@@ -63,7 +63,7 @@ const textareaClasses = computed(() => {
   
   const state = props.error
     ? 'ring-red-300 text-red-900 placeholder:text-red-300 focus:ring-red-500'
-    : 'ring-cream-300 dark:ring-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 focus:ring-spiritual-600';
+    : 'ring-cream-300 dark:ring-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 focus:ring-accent';
   
   const disabled = props.disabled ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed opacity-60' : 'bg-white dark:bg-gray-900';
   

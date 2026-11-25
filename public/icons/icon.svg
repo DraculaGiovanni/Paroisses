@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Paroisses">
+  <rect width="512" height="512" rx="96" fill="#FDFBF7"/>
+  <circle cx="256" cy="256" r="176" fill="#1E40AF"/>
+  <path d="M238 132h36v92h68v36h-68v120h-36V260h-68v-36h68z" fill="#FFFFFF"/>
+  <path d="M176 388h160v18a12 12 0 0 1-12 12H188a12 12 0 0 1-12-12z" fill="#D4AF37"/>
+</svg>

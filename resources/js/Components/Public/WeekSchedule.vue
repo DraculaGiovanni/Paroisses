@@ -2,7 +2,7 @@
   <section id="horaires" class="scroll-mt-8">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Se retrouver
         </p>
         <h2 class="mt-2 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">

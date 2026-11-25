@@ -48,6 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         RateLimiter::for('avis.creation', function (Request $request): Limit {
             return Limit::perHour(3)->by($request->ip());
         });
+
+        RateLimiter::for('app.abonnement', function (Request $request): Limit {
+            return Limit::perMinutes(10, 10)->by($request->ip());
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -55,7 +59,12 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
-            if (! $request->is('p/*/intentions') && ! $request->is('p/*/intentions/suivi') && ! $request->is('p/*/avis')) {
+            if (
+                ! $request->is('p/*/intentions')
+                && ! $request->is('p/*/intentions/suivi')
+                && ! $request->is('p/*/avis')
+                && ! $request->is('p/*/app/abonnement')
+            ) {
                 return null;
             }
 
@@ -63,7 +72,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? 'Trop de tentatives de suivi. Veuillez réessayer dans quelques minutes.'
                 : ($request->is('p/*/avis')
                     ? 'Trop d’avis envoyés. Veuillez réessayer dans une heure.'
-                    : 'Trop de demandes de messe envoyées. Veuillez réessayer dans une heure.');
+                    : ($request->is('p/*/app/abonnement')
+                        ? 'Trop de tentatives d’abonnement. Veuillez réessayer dans quelques minutes.'
+                        : 'Trop de demandes de messe envoyées. Veuillez réessayer dans une heure.'));
 
             if ($request->header('X-Inertia') !== null || ! $request->expectsJson()) {
                 return back()->withErrors(['rate_limit' => $message])->withInput();

@@ -13,7 +13,7 @@
             </svg>
           </div>
 
-          <p class="mt-6 text-center text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="mt-6 text-center text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Demande reçue
           </p>
           <h1 class="mt-3 text-center font-display text-4xl text-gray-900 dark:text-white sm:text-5xl">
@@ -27,7 +27,7 @@
             <p class="text-center text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
               Votre code de suivi
             </p>
-            <p class="mt-4 select-all break-all text-center font-mono text-3xl font-bold tracking-[0.25em] text-spiritual-800 dark:text-spiritual-200 sm:text-4xl">
+            <p class="mt-4 select-all break-all text-center font-mono text-3xl font-bold tracking-[0.25em] text-accent sm:text-4xl">
               {{ code }}
             </p>
 

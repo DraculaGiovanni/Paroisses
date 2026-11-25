@@ -146,6 +146,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useForm, Head } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
@@ -162,27 +163,15 @@ const form = useForm({
   admin_password: '',
 });
 
-// Couleurs prédéfinies validées WCAG AA (contraste 4.5:1 minimum avec blanc)
-const colorOptions = [
-  { value: '#1E40AF', label: 'Bleu Royal' },
-  { value: '#7C3AED', label: 'Violet' },
-  { value: '#DB2777', label: 'Rose Foncé' },
-  { value: '#DC2626', label: 'Rouge' },
-  { value: '#EA580C', label: 'Orange Foncé' },
-  { value: '#CA8A04', label: 'Or Foncé' },
-  { value: '#65A30D', label: 'Vert Lime' },
-  { value: '#059669', label: 'Vert Émeraude' },
-  { value: '#0891B2', label: 'Cyan Foncé' },
-  { value: '#0E7490', label: 'Bleu Ciel Foncé' },
-  { value: '#4338CA', label: 'Indigo' },
-  { value: '#6D28D9', label: 'Violet Profond' },
-  { value: '#86198F', label: 'Fuchsia Foncé' },
-  { value: '#BE123C', label: 'Rose Rouge' },
-  { value: '#B91C1C', label: 'Rouge Foncé' },
-  { value: '#92400E', label: 'Ambre Foncé' },
-  { value: '#047857', label: 'Vert Forêt' },
-  { value: '#115E59', label: 'Sarcelle Foncé' },
-];
+// Même palette que le serveur, partagée via Inertia (pas de copie locale).
+const props = defineProps({
+  accent_colors: {
+    type: Array,
+    default: () => [],
+  },
+});
+
+const colorOptions = computed(() => props.accent_colors);
 
 const submit = () => {
   form.post(route('super.paroisses.store'), {

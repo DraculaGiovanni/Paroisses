@@ -2,9 +2,9 @@
   <Link
     :href="href"
     :class="[
-      'flex flex-col items-center justify-center flex-1 h-full text-xs touch-target',
+      'flex h-16 min-h-11 flex-col items-center justify-center gap-1 px-1 text-[11px] touch-target',
       active
-        ? 'text-spiritual-700 dark:text-spiritual-400'
+        ? 'text-accent'
         : 'text-gray-500 dark:text-gray-400'
     ]"
   >

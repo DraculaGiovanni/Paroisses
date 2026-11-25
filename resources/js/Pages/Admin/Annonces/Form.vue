@@ -52,7 +52,7 @@
             id="image_annonce"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-spiritual-700 file:px-4 file:font-semibold file:text-white hover:file:bg-spiritual-800 dark:text-gray-300"
+            class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-accent file:px-4 file:font-semibold file:text-white hover:file:bg-spiritual-800 dark:text-gray-300"
             @change="onImageChange"
           />
           <p v-if="form.errors.image" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.errors.image }}</p>
@@ -63,7 +63,7 @@
           <div v-if="aperçuImage" class="mt-4">
             <img :src="aperçuImage" alt="Aperçu de l'image de l'annonce" class="h-40 w-full rounded-xl object-cover" />
             <label v-if="annonce?.image_url" class="mt-3 flex min-h-11 items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
-              <input v-model="form.supprimer_image" type="checkbox" class="h-5 w-5 rounded border-cream-300 text-spiritual-700 focus:ring-spiritual-600" />
+              <input v-model="form.supprimer_image" type="checkbox" class="h-5 w-5 rounded border-cream-300 text-accent focus:ring-accent" />
               Supprimer l'image actuelle
             </label>
           </div>
@@ -108,7 +108,7 @@
               id="epinglee"
               v-model="form.epinglee"
               type="checkbox"
-              class="w-5 h-5 text-spiritual-700 border-cream-300 rounded focus:ring-spiritual-600"
+              class="w-5 h-5 text-accent border-cream-300 rounded focus:ring-accent"
             />
             <label for="epinglee" class="text-sm font-medium text-gray-900 dark:text-white cursor-pointer">
               Épingler cette annonce
@@ -120,7 +120,7 @@
               id="publier"
               v-model="form.publier"
               type="checkbox"
-              class="w-5 h-5 text-spiritual-700 border-cream-300 rounded focus:ring-spiritual-600"
+              class="w-5 h-5 text-accent border-cream-300 rounded focus:ring-accent"
             />
             <label for="publier" class="text-sm font-medium text-gray-900 dark:text-white cursor-pointer">
               Publier immédiatement
@@ -132,7 +132,7 @@
               id="notifier"
               v-model="form.notifier"
               type="checkbox"
-              class="w-5 h-5 text-spiritual-700 border-cream-300 rounded focus:ring-spiritual-600"
+              class="w-5 h-5 text-accent border-cream-300 rounded focus:ring-accent"
             />
             <label for="notifier" class="text-sm font-medium text-gray-900 dark:text-white cursor-pointer">
               Notifier les abonnés
@@ -214,7 +214,9 @@ const submit = () => {
   const options = { forceFormData: true };
 
   if (props.annonce) {
-    form.put(route('admin.annonces.update', props.annonce.id), options);
+    // Un PUT multipart n'est pas analysé par PHP : POST + _method=PUT.
+    form.transform((data) => ({ ...data, _method: 'PUT' }))
+      .post(route('admin.annonces.update', props.annonce.id), options);
   } else {
     form.post(route('admin.annonces.store'), options);
   }

@@ -70,7 +70,7 @@ class ShareInertiaDataTest extends TestCase
 
         // Un admin sans paroisse est refusé sur /admin/* (middleware paroisse.isolation) :
         // on vérifie le partage Inertia sur une page accessible, sans ce middleware.
-        $response = $this->actingAs($orphan)->get(route('profile.edit'));
+        $response = $this->actingAs($orphan)->get(route('admin.profile.edit'));
 
         $page = $response->viewData('page');
 

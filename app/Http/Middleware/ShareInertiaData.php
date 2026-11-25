@@ -3,9 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Models\IntentionMesse;
+use App\Support\AccentColor;
+use App\Support\AccentColors;
 use App\Support\Permission;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class ShareInertiaData
@@ -33,11 +36,15 @@ class ShareInertiaData
                         'nom' => $paroisse->nom,
                         'slug' => $paroisse->slug,
                         'couleur_principale' => $paroisse->couleur_principale,
+                        'logo_url' => $paroisse->logo_path ? Storage::url($paroisse->logo_path) : null,
+                        'couleur_vars' => AccentColor::vars($paroisse->couleur_principale),
                     ] : null;
                 }
 
                 return null;
             },
+            // Une seule source de vérité pour la palette, côté serveur comme côté JS.
+            'accent_colors' => fn () => AccentColors::all(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

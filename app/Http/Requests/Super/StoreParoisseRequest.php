@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Super;
 
+use App\Support\AccentColors;
 use App\Support\ColorContrast;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,7 @@ class StoreParoisseRequest extends FormRequest
                 'regex:/^#[0-9A-Fa-f]{6}$/',
                 function ($attribute, $value, $fail) {
                     if ($value && ! $this->hasGoodContrast($value)) {
-                        $fail('La couleur choisie est trop claire. Veuillez choisir une couleur plus foncée pour assurer la lisibilité du texte blanc.');
+                        $fail(AccentColors::ERREUR_CONTRASTE);
                     }
                 },
             ],

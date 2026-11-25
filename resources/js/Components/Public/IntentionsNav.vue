@@ -9,8 +9,8 @@
         :class="[
           'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
           item.active
-            ? 'border-spiritual-700 bg-spiritual-700 text-white'
-            : 'border-cream-300 bg-white text-spiritual-700 dark:border-gray-700 dark:bg-gray-900 dark:text-spiritual-300',
+            ? 'border-accent bg-accent text-white'
+            : 'border-cream-300 bg-white text-accent dark:border-gray-700 dark:bg-gray-900 dark:text-spiritual-300',
         ]"
       >
         {{ item.label }}
@@ -19,7 +19,7 @@
 
     <!-- Colonne éditoriale sur grand écran -->
     <div class="hidden lg:block">
-      <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+      <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
         <span class="inline-block h-2 w-2 rounded-full bg-gold-500" aria-hidden="true" />
         Demande de messe
       </p>
@@ -39,8 +39,8 @@
           :class="[
             'flex min-h-11 items-center border-l-2 pl-4 text-sm font-medium transition-colors',
             item.active
-              ? 'border-gold-500 text-spiritual-800 dark:text-spiritual-200'
-              : '-ml-px border-transparent text-gray-600 hover:text-spiritual-700 dark:text-gray-400 dark:hover:text-spiritual-300',
+              ? 'border-accent text-accent'
+              : '-ml-px border-transparent text-gray-600 hover:text-accent dark:text-gray-400',
           ]"
         >
           {{ item.label }}

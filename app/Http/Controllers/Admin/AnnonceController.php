@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Annonce\StoreAnnonceRequest;
 use App\Http\Requests\Admin\Annonce\UpdateAnnonceRequest;
+use App\Jobs\SendAnnoncePushNotification;
 use App\Models\Annonce;
 use App\Support\AnnouncementCategory;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -72,7 +74,7 @@ class AnnonceController extends Controller
 
         $data = $request->validated();
         $publishedAt = ($data['publier'] ?? false)
-            ? ($data['publie_le'] ?? now())
+            ? (($data['publie_le'] ?? null) !== null ? Carbon::parse($data['publie_le']) : now())
             : null;
 
         $imagePath = null;
@@ -83,7 +85,7 @@ class AnnonceController extends Controller
             );
         }
 
-        Annonce::create([
+        $annonce = Annonce::create([
             'image_path' => $imagePath,
             'titre' => $data['titre'],
             'contenu' => $data['contenu'],
@@ -95,6 +97,15 @@ class AnnonceController extends Controller
             'responsable' => $data['responsable'] ?? null,
             'actif' => $data['actif'] ?? true,
         ]);
+
+        // Notification Web Push : immédiate si publiée, différée si programmée.
+        if (($data['notifier'] ?? true) && $publishedAt !== null) {
+            if ($publishedAt->isFuture()) {
+                SendAnnoncePushNotification::dispatch($annonce)->delay($publishedAt);
+            } else {
+                SendAnnoncePushNotification::dispatch($annonce);
+            }
+        }
 
         return redirect()->route('admin.annonces.index')->with('success', 'Annonce enregistrée.');
     }
@@ -115,7 +126,9 @@ class AnnonceController extends Controller
 
         $data = $request->validated();
         $publishedAt = ($data['publier'] ?? false)
-            ? ($data['publie_le'] ?? ($annonce->publie_le ?? now()))
+            ? (($data['publie_le'] ?? null) !== null
+                ? Carbon::parse($data['publie_le'])
+                : ($annonce->publie_le ?? now()))
             : null;
 
         $imagePath = $annonce->image_path;

@@ -7,7 +7,13 @@ import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { MotionPlugin } from '@vueuse/motion';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Paroisses';
+const accentCss = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+
+// Le service worker est chargé à la demande (code PWA hors bundle principal).
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    import('./pwa').then(({ registerServiceWorker }) => registerServiceWorker());
+}
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
@@ -24,7 +30,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#1E40AF', // spiritual-800
+        color: accentCss ? `rgb(${accentCss})` : '#1E40AF',
         showSpinner: false,
     },
 });

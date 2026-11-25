@@ -2,12 +2,30 @@
   <Head :title="paroisse.nom" />
 
   <div class="min-h-screen bg-cream-50 dark:bg-gray-950" :style="cssVars">
+    <!-- En-tête public : le logo n'apparaît que sur la page de cette paroisse -->
+    <header class="border-b border-cream-300 bg-white/80 dark:border-gray-800 dark:bg-gray-900/80">
+      <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <img
+          v-if="paroisse.logo_url"
+          :src="paroisse.logo_url"
+          :alt="`Logo de ${paroisse.nom}`"
+          class="h-10 w-10 shrink-0 rounded-xl object-contain"
+        />
+        <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
+          <IconChurch class="h-5 w-5" />
+        </span>
+        <span class="min-w-0 flex-1 truncate font-display text-lg text-gray-900 dark:text-white">
+          {{ paroisse.nom }}
+        </span>
+        <ThemeToggle />
+      </div>
+    </header>
+
     <HeroSection
       :paroisse="paroisse"
       :accent-color="accentColor"
       :prochaine-messe="prochaine_messe"
       :liturgical="liturgical"
-      :logo-url="paroisse.logo_url"
       :banniere-url="paroisse.banniere_url"
       :whatsapp-url="paroisse.whatsapp_channel_url"
     />
@@ -29,7 +47,7 @@
 
       <div class="grid gap-10 lg:grid-cols-2 lg:gap-12">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Célébrer ensemble
           </p>
           <h2 class="mt-2 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">
@@ -41,7 +59,7 @@
         </div>
 
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Toute la semaine
           </p>
           <div class="mt-6">
@@ -54,7 +72,7 @@
       <section class="mt-16 sm:mt-20">
         <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               La vie de la paroisse
             </p>
             <h2 class="mt-2 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">
@@ -63,7 +81,7 @@
           </div>
           <Link
             :href="route('paroisse.annonces.index', paroisse.slug)"
-            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-spiritual-700 hover:gap-3 dark:text-spiritual-300"
+            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:gap-3"
           >
             Toutes les annonces
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -103,7 +121,7 @@
           <div class="flex flex-col gap-3 sm:w-auto sm:shrink-0">
             <Button
               :href="route('paroisse.intentions.nouvelle', paroisse.slug)"
-              variant="gold"
+              variant="primary"
               size="lg"
             >
               Demander une messe
@@ -121,7 +139,7 @@
 
       <!-- Avis anonymes -->
       <section id="avis" class="mt-16 scroll-mt-8 sm:mt-20">
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           La parole des paroissiens
         </p>
         <h2 class="mt-2 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">
@@ -151,7 +169,7 @@
                   maxlength="1000"
                   required
                   placeholder="Écrivez votre message…"
-                  class="block min-h-11 w-full rounded-xl border-0 px-4 py-3 shadow-sm ring-1 ring-inset ring-cream-300 focus:ring-2 focus:ring-spiritual-600 dark:bg-gray-800 dark:text-white dark:ring-gray-700"
+                  class="block min-h-11 w-full rounded-xl border-0 px-4 py-3 shadow-sm ring-1 ring-inset ring-cream-300 focus:ring-2 focus:ring-accent dark:bg-gray-800 dark:text-white dark:ring-gray-700"
                 />
                 <p v-if="form.errors.message" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ form.errors.message }}</p>
                 <p v-else class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">1 000 caractères maximum.</p>
@@ -163,7 +181,7 @@
               </div>
               <input v-model="form.form_token" type="hidden" name="form_token" />
 
-              <Button type="submit" variant="gold" :loading="form.processing" :disabled="form.processing">
+              <Button type="submit" variant="primary" :loading="form.processing" :disabled="form.processing">
                 Envoyer mon avis
               </Button>
               <p v-if="flashSuccess" role="status" class="text-sm font-semibold text-green-700 dark:text-green-300">
@@ -207,6 +225,9 @@ import WeekSchedule from '@/Components/Public/WeekSchedule.vue';
 import AnnonceCard from '@/Components/Public/AnnonceCard.vue';
 import Button from '@/Components/UI/Button.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
+import ThemeToggle from '@/Components/UI/ThemeToggle.vue';
+import IconChurch from '@/Components/Icons/IconChurch.vue';
+import { accentVars } from '@/Composables/accent';
 
 const props = defineProps({
   paroisse: {
@@ -266,13 +287,6 @@ function submitAvis() {
   });
 }
 
-const isColorValid = (color) => /^#[0-9A-F]{6}$/i.test(color);
-
-const accentColor = computed(() => {
-  return isColorValid(props.couleur_principale) ? props.couleur_principale : '#1E40AF';
-});
-
-const cssVars = computed(() => ({
-  '--accent': accentColor.value,
-}));
+const accentColor = computed(() => props.paroisse?.couleur_principale || props.couleur_principale);
+const cssVars = computed(() => accentVars(accentColor.value));
 </script>

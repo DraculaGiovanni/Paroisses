@@ -49,7 +49,7 @@
                 @click="toggleActif(horaire)"
                 :class="[
                   'relative inline-flex h-6 w-11 items-center rounded-full transition-colors touch-target',
-                  horaire.actif ? 'bg-spiritual-600' : 'bg-gray-300 dark:bg-gray-700'
+                  horaire.actif ? 'bg-accent' : 'bg-gray-300 dark:bg-gray-700'
                 ]"
                 :disabled="horaire.toggling"
               >

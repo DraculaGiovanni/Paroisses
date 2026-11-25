@@ -7,7 +7,7 @@
 
       <div class="min-w-0 max-w-2xl">
         <header>
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Votre demande
           </p>
           <h1 class="mt-3 font-display text-4xl text-gray-900 dark:text-white sm:text-5xl">
@@ -48,7 +48,7 @@
                 'block min-h-11 w-full rounded-xl border-0 px-4 py-3 font-mono text-lg uppercase tracking-[0.25em] text-gray-900 shadow-sm ring-1 ring-inset transition-all duration-200 placeholder:font-sans placeholder:text-base placeholder:normal-case placeholder:tracking-normal placeholder:text-gray-400 focus:ring-2 focus:ring-inset dark:text-white',
                 form.errors.code_suivi
                   ? 'ring-red-300 focus:ring-red-500'
-                  : 'ring-cream-300 focus:ring-spiritual-600 dark:ring-gray-700',
+                  : 'ring-cream-300 focus:ring-accent dark:ring-gray-700',
               ]"
             />
             <p v-if="form.errors.code_suivi" class="mt-1.5 text-sm text-red-600 dark:text-red-400">
@@ -136,7 +136,7 @@
           Pas encore de demande ?
           <Link
             :href="route('paroisse.intentions.nouvelle', paroisse.slug)"
-            class="font-semibold text-spiritual-700 underline-offset-4 hover:underline dark:text-spiritual-300"
+            class="font-semibold text-accent underline-offset-4 hover:underline dark:text-spiritual-300"
           >
             Demander une messe
           </Link>

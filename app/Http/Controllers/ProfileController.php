@@ -14,10 +14,18 @@ use Inertia\Response;
 class ProfileController extends Controller
 {
     /**
-     * Display the user's profile form.
+     * Display the user's profile form in its role-specific space.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request): Response|RedirectResponse
     {
+        // Chaque rôle reste dans son espace : /super pour le super admin, /admin pour l'équipe.
+        $routeName = $request->route()?->getName();
+        $profileRouteName = $this->profileRouteName($request);
+
+        if ($routeName !== $profileRouteName) {
+            return Redirect::route($profileRouteName);
+        }
+
         return Inertia::render('Profile/Edit', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
@@ -37,7 +45,17 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return Redirect::route('profile.edit');
+        return Redirect::route($this->profileRouteName($request));
+    }
+
+    /**
+     * The canonical profile URL depends on the role: super admins stay in /super.
+     */
+    private function profileRouteName(Request $request): string
+    {
+        return $request->user()->role === 'super_admin'
+            ? 'super.profile.edit'
+            : 'admin.profile.edit';
     }
 
     /**

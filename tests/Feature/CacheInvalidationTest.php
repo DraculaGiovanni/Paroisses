@@ -223,6 +223,22 @@ class CacheInvalidationTest extends TestCase
         $this->assertCacheDoesNotExist();
     }
 
+    public function test_changing_logo_banniere_or_accent_color_invalidates_cache(): void
+    {
+        foreach ([
+            'logo_path' => 'paroisses/1/logo.png',
+            'banniere_path' => 'paroisses/1/banniere.jpg',
+            'couleur_principale' => '#047857',
+        ] as $champ => $valeur) {
+            $this->populateCache();
+            $this->assertCacheExists();
+
+            $this->paroisse->update([$champ => $valeur]);
+
+            $this->assertCacheDoesNotExist();
+        }
+    }
+
     // ========== ISOLATION TESTS ==========
 
     public function test_updating_different_paroisse_does_not_invalidate_cache()

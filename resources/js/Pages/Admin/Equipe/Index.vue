@@ -170,7 +170,7 @@ function libelleRole(role) {
                             >
                                 <input
                                     type="checkbox"
-                                    class="rounded border-cream-300 text-spiritual-700 focus:ring-spiritual-600"
+                                    class="rounded border-cream-300 text-accent focus:ring-accent"
                                     :checked="form.permissions.includes(permission)"
                                     :disabled="form.role === 'admin'"
                                     @change="basculerPermission(form.permissions, permission)"
@@ -267,7 +267,7 @@ function libelleRole(role) {
                         >
                             <input
                                 type="checkbox"
-                                class="rounded border-cream-300 text-spiritual-700 focus:ring-spiritual-600"
+                                class="rounded border-cream-300 text-accent focus:ring-accent"
                                 :checked="editForm.permissions.includes(permission)"
                                 :disabled="editForm.role === 'admin'"
                                 @change="basculerPermission(editForm.permissions, permission)"

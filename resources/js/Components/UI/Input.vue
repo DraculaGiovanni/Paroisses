@@ -11,6 +11,7 @@
       </div>
       
       <input
+        ref="inputElement"
         :id="id"
         :type="type"
         :value="modelValue"
@@ -18,6 +19,8 @@
         :required="required"
         :disabled="disabled"
         :min="min"
+        :autocomplete="autocomplete"
+        :autofocus="autofocus"
         :class="[
           inputClasses,
           $slots.prefix ? 'pl-10' : '',
@@ -26,6 +29,7 @@
         @input="$emit('update:modelValue', $event.target.value)"
         @blur="$emit('blur', $event)"
         @focus="$emit('focus', $event)"
+        @keyup="$emit('keyup', $event)"
       />
       
       <div v-if="$slots.suffix" class="absolute inset-y-0 right-0 pr-3 flex items-center">
@@ -44,7 +48,13 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+
+const inputElement = ref(null);
+
+defineExpose({
+  focus: () => inputElement.value?.focus(),
+});
 
 const props = defineProps({
   modelValue: [String, Number],
@@ -60,16 +70,18 @@ const props = defineProps({
   disabled: Boolean,
   id: String,
   min: String,
+  autocomplete: String,
+  autofocus: Boolean,
 });
 
-defineEmits(['update:modelValue', 'blur', 'focus']);
+defineEmits(['update:modelValue', 'blur', 'focus', 'keyup']);
 
 const inputClasses = computed(() => {
   const base = 'block min-h-11 w-full rounded-xl border-0 py-2.5 px-4 shadow-sm ring-1 ring-inset focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6';
   
   const state = props.error
     ? 'ring-red-300 text-red-900 placeholder:text-red-300 focus:ring-red-500'
-    : 'ring-cream-300 dark:ring-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 focus:ring-spiritual-600';
+    : 'ring-cream-300 dark:ring-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 focus:ring-accent';
   
   const disabled = props.disabled ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed opacity-60' : 'bg-white dark:bg-gray-900';
   

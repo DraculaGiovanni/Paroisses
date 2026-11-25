@@ -16,7 +16,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get('/profile');
+            ->get(route('admin.profile.edit'));
 
         $response->assertOk();
     }
@@ -34,13 +34,31 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect(route('admin.profile.edit'));
 
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_super_admin_profile_update_stays_in_the_super_space(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+
+        $response = $this
+            ->actingAs($superAdmin)
+            ->patch(route('profile.update'), [
+                'name' => 'Super Admin',
+                'email' => $superAdmin->email,
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('super.profile.edit'));
+
+        $this->assertSame('Super Admin', $superAdmin->refresh()->name);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
@@ -56,7 +74,7 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect(route('admin.profile.edit'));
 
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
@@ -85,14 +103,14 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from('/profile')
+            ->from(route('admin.profile.edit'))
             ->delete('/profile', [
                 'password' => 'wrong-password',
             ]);
 
         $response
             ->assertSessionHasErrors('password')
-            ->assertRedirect('/profile');
+            ->assertRedirect(route('admin.profile.edit'));
 
         $this->assertNotNull($user->fresh());
     }

@@ -24,7 +24,7 @@
 
         <ul v-if="activites.data.length" class="divide-y divide-cream-200 dark:divide-gray-700">
           <li v-for="activite in activites.data" :key="activite.id" class="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream-200 text-spiritual-700 dark:bg-gray-800 dark:text-spiritual-300">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream-200 text-accent dark:bg-gray-800 dark:text-spiritual-300">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -41,9 +41,9 @@
         <p v-else class="p-6 text-sm text-gray-500 dark:text-gray-400">Aucune action enregistrée pour le moment.</p>
 
         <nav v-if="activites.last_page > 1" class="flex items-center justify-between gap-3 border-t border-cream-200 px-5 py-4 text-sm dark:border-gray-700 sm:px-6" aria-label="Pagination">
-          <Link v-if="activites.prev_page_url" :href="activites.prev_page_url" class="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-spiritual-700 dark:text-spiritual-300">Précédent</Link>
+          <Link v-if="activites.prev_page_url" :href="activites.prev_page_url" class="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-accent">Précédent</Link>
           <span class="text-gray-500">Page {{ activites.current_page }} sur {{ activites.last_page }}</span>
-          <Link v-if="activites.next_page_url" :href="activites.next_page_url" class="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-spiritual-700 dark:text-spiritual-300">Suivant</Link>
+          <Link v-if="activites.next_page_url" :href="activites.next_page_url" class="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-accent">Suivant</Link>
         </nav>
       </Card>
 
@@ -53,7 +53,7 @@
         </div>
         <ul v-if="utilisateurs.length" class="divide-y divide-cream-200 dark:divide-gray-700">
           <li v-for="utilisateur in utilisateurs" :key="utilisateur.id" class="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-spiritual-700 text-sm font-semibold text-white">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
               {{ utilisateur.name.charAt(0).toUpperCase() }}
             </span>
             <div class="min-w-0 flex-1">

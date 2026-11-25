@@ -9,7 +9,7 @@
     />
 
     <!-- Carte de synthèse -->
-    <Card padding="none" class="border-t-2 border-gold-500">
+    <Card padding="none" class="border-t-2 accent-border">
       <div class="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div class="flex min-w-0 items-center gap-4">
           <span
@@ -45,7 +45,7 @@
 
     <form class="mt-6 grid gap-5 sm:gap-6 lg:grid-cols-2" @submit.prevent="submit">
       <!-- Identité et coordonnées -->
-      <Card padding="none" class="border-t-2 border-spiritual-600">
+      <Card padding="none" class="accent-border border-t-2">
         <div class="border-b border-cream-200 px-5 py-4 dark:border-gray-700 sm:px-6">
           <h2 class="font-display text-xl text-gray-900 dark:text-white">
             Identité & coordonnées
@@ -81,7 +81,7 @@
               label="Téléphone"
               type="tel"
               :error="form.errors.telephone"
-              placeholder="+229 XX XX XX XX"
+              placeholder="+229 01 XX XX XX XX"
             />
 
             <Input
@@ -105,7 +105,7 @@
       </Card>
 
       <!-- Couleur et aperçu -->
-      <Card padding="none" class="border-t-2 border-spiritual-600">
+      <Card padding="none" class="accent-border border-t-2" :style="variablesApercu">
         <div class="border-b border-cream-200 px-5 py-4 dark:border-gray-700 sm:px-6">
           <h2 class="font-display text-xl text-gray-900 dark:text-white">
             Couleur d'accent
@@ -144,7 +144,10 @@
               </button>
             </div>
 
-            <p v-if="form.errors.couleur_principale" class="mt-2 text-sm text-red-600 dark:text-red-400">
+            <p
+              v-if="form.errors.couleur_principale && (!couleurValide || !couleurContrasteValide)"
+              class="mt-2 text-sm text-red-600 dark:text-red-400"
+            >
               {{ form.errors.couleur_principale }}
             </p>
             <p class="mt-3 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
@@ -173,7 +176,7 @@
           </div>
 
           <div class="flex flex-wrap gap-3 border-t border-cream-200 pt-5 dark:border-gray-700">
-            <Button type="submit" variant="gold" size="lg" :loading="form.processing">
+            <Button type="submit" variant="primary" size="lg" :loading="form.processing">
               Enregistrer
             </Button>
             <Button type="button" variant="secondary" size="lg" :disabled="form.processing" @click="form.reset()">
@@ -201,7 +204,7 @@
                 id="logo_paroisse"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-spiritual-700 file:px-4 file:font-semibold file:text-white dark:text-gray-300"
+                class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-accent file:px-4 file:font-semibold file:text-white dark:text-gray-300"
                 @change="onLogoChange"
               />
               <p v-if="form.errors.logo" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.errors.logo }}</p>
@@ -217,7 +220,7 @@
                 id="banniere_paroisse"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-spiritual-700 file:px-4 file:font-semibold file:text-white dark:text-gray-300"
+                class="mt-2 block min-h-11 w-full text-sm text-gray-600 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-accent file:px-4 file:font-semibold file:text-white dark:text-gray-300"
                 @change="onBanniereChange"
               />
               <p v-if="form.errors.banniere" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.errors.banniere }}</p>
@@ -245,11 +248,50 @@
               <a
                 :href="route('admin.paroisse.qr-code')"
                 download="qr-code-paroisse.svg"
-                class="inline-flex min-h-11 items-center rounded-xl bg-spiritual-700 px-4 text-sm font-semibold text-white hover:bg-spiritual-800"
+                class="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
               >
                 Télécharger le QR code
               </a>
             </div>
+          </div>
+        </div>
+      </Card>
+
+      <!-- Application mobile -->
+      <Card padding="none" class="accent-border border-t-2 lg:col-span-2">
+        <div class="border-b border-cream-200 px-5 py-4 dark:border-gray-700 sm:px-6">
+          <h2 class="font-display text-xl text-gray-900 dark:text-white">
+            Application mobile
+          </h2>
+        </div>
+
+        <div class="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gold-700 dark:text-gold-300">
+              Lien d'installation
+            </p>
+            <p class="mt-3 break-all font-display text-lg text-gray-900 dark:text-white">
+              {{ urlApplication }}
+            </p>
+            <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+              Partagez ce lien ou le QR code ci-dessous. Les paroissiens n'ont pas besoin de compte :
+              l'application est automatiquement rattachée à votre paroisse et reçoit ses notifications.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-start gap-5">
+            <img
+              :src="route('admin.paroisse.qr-code-app')"
+              alt="QR code d'installation de l'application"
+              class="h-40 w-40 rounded-xl bg-white p-2"
+            />
+            <a
+              :href="route('admin.paroisse.qr-code-app')"
+              download="qr-code-application.svg"
+              class="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
+            >
+              Télécharger le QR code
+            </a>
           </div>
         </div>
       </Card>
@@ -267,11 +309,17 @@ import Input from '@/Components/UI/Input.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
 import Button from '@/Components/UI/Button.vue';
 import IconChurch from '@/Components/Icons/IconChurch.vue';
+import { accentVars, meetsMinimumContrast } from '@/Composables/accent';
 
 const props = defineProps({
   paroisse: {
     type: Object,
     required: true,
+  },
+  // Palette unique, fournie par le serveur (App\Support\AccentColors).
+  accent_colors: {
+    type: Array,
+    default: () => [],
   },
 });
 
@@ -291,6 +339,7 @@ const aperçuLogo = ref(props.paroisse.logo_url || null);
 const aperçuBanniere = ref(props.paroisse.banniere_url || null);
 
 const urlPublique = computed(() => window.location.origin + '/p/' + props.paroisse.slug);
+const urlApplication = computed(() => urlPublique.value + '/app');
 
 function onLogoChange(event) {
   const fichier = event.target.files?.[0] || null;
@@ -304,29 +353,16 @@ function onBanniereChange(event) {
   aperçuBanniere.value = fichier ? URL.createObjectURL(fichier) : props.paroisse.banniere_url;
 }
 
-// Couleurs prédéfinies validées WCAG AA (contraste 4.5:1 minimum avec blanc)
-const colorOptions = [
-  { value: '#1E40AF', label: 'Bleu Royal' },
-  { value: '#7C3AED', label: 'Violet' },
-  { value: '#DB2777', label: 'Rose Foncé' },
-  { value: '#DC2626', label: 'Rouge' },
-  { value: '#EA580C', label: 'Orange Foncé' },
-  { value: '#CA8A04', label: 'Or Foncé' },
-  { value: '#65A30D', label: 'Vert Lime' },
-  { value: '#059669', label: 'Vert Émeraude' },
-  { value: '#0891B2', label: 'Cyan Foncé' },
-  { value: '#0E7490', label: 'Bleu Ciel Foncé' },
-  { value: '#4338CA', label: 'Indigo' },
-  { value: '#6D28D9', label: 'Violet Profond' },
-  { value: '#86198F', label: 'Fuchsia Foncé' },
-  { value: '#BE123C', label: 'Rose Rouge' },
-  { value: '#B91C1C', label: 'Rouge Foncé' },
-  { value: '#92400E', label: 'Ambre Foncé' },
-  { value: '#047857', label: 'Vert Forêt' },
-  { value: '#115E59', label: 'Sarcelle Foncé' },
-];
+const colorOptions = computed(() => props.accent_colors);
+
+const couleurValide = computed(() => /^#[0-9A-Fa-f]{6}$/.test(form.couleur_principale || ''));
+const couleurContrasteValide = computed(() => meetsMinimumContrast(form.couleur_principale));
+const variablesApercu = computed(() => accentVars(form.couleur_principale));
 
 const submit = () => {
-  form.put(route('admin.paroisse.update'), { forceFormData: true });
+  // Un PUT multipart n'est pas analysé par PHP : on envoie un POST avec
+  // _method=PUT (override compris par Laravel) pour conserver les fichiers.
+  form.transform((data) => ({ ...data, _method: 'PUT' }))
+    .post(route('admin.paroisse.update'), { forceFormData: true });
 };
 </script>

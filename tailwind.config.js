@@ -19,6 +19,13 @@ export default {
                 display: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
             },
             colors: {
+                // Couleur d'accent propre à la paroisse, pilotée par les
+                // variables CSS posées sur <html> (triplets R G B).
+                accent: {
+                    DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+                    hover: 'rgb(var(--accent-hover) / <alpha-value>)',
+                    soft: 'rgb(var(--accent-soft) / <alpha-value>)',
+                },
                 // Palette personnalisée pour l'application religieuse
                 cream: {
                     50: '#FDFCFA',

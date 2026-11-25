@@ -47,7 +47,7 @@
                                 </Badge>
                             </div>
 
-                            <p class="mt-1 font-mono text-sm tracking-wider text-spiritual-700 dark:text-spiritual-300">
+                            <p class="mt-1 font-mono text-sm tracking-wider text-accent">
                                 {{ intention.code_suivi }}
                             </p>
 

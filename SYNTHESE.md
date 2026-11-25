@@ -608,3 +608,300 @@ Aucune nouvelle dépendance, mouvement CSS uniquement et `prefers-reduced-motion
 
 - Le rendu visuel n'a pas été ouvert dans un navigateur par l'assistant.
 - L'envoi réel d'e-mails n'a pas été testé : la configuration SMTP reste à renseigner par l'utilisateur.
+
+## Application installable, invitation par paroisse et Web Push (20 novembre 2026)
+
+### Décisions validées par l'utilisateur
+
+- Tout inclure dans la même étape : PWA installable, lien/QR d'invitation et notifications Web Push.
+- Rattachement par **lien/QR d'invitation** : aucun code à saisir, aucun compte pour le paroissien.
+- **Web Push navigateur** via l'API Push native : aucune bibliothèque JavaScript ajoutée.
+- Dépendance PHP ajoutée avec accord : `minishlink/web-push` v11.0.0 (7 paquets transits, aucun changement de version de Guzzle).
+
+### Résultat
+
+- **PWA** : manifeste dynamique par paroisse(`/p/{slug}/app/manifest.webmanifest`) avec le nom, la couleur d'accent et trois icônes ; service worker `/sw.js` enregistré en import dynamique ; page d'installation `/p/{slug}/app`.
+- **Rattachement** : la page d'installation conserve le slug de la paroisse dans `localStorage`. Le lien et le QR code dédiés à l'application sont affichés dans les réglages de la paroisse, en plus du QR code public existant.
+- **Abonnements** : table `push_subscriptions` (paroisse, `device_id` opaque, endpoint, clés de chiffrement). Aucun nom, téléphone, e-mail ni IP stocké. Contrainte unique `(paroisse_id, device_id)` et endpoint unique. Modèle avec `BelongsToParoisse`, Policy et tests d'isolation entre paroisses.
+- **Sécurité** : endpoints de notification limités aux hôtes connus (allowlist dans `config/webpush.php`) contre le SSRF ; rate limiter nommé `app.abonnement` (10 tentatives / 10 min par IP) ; messages d'erreur en français.
+- **Envoi** : job `SendAnnoncePushNotification` déclenché à la création d'une annonce publiée avec `notifier = true`. Une publication programmée déclenche un job différé, qui revérifie à l'exécution (annonce archivée, désactivée ou non publiée → aucun envoi).
+- Les abonnements expirés (404/410) sont supprimés automatiquement. Aucun endpoint, payload ni donnée personnelle dans les logs.
+
+### Configuration à faire par l'utilisateur
+
+1. `php artisan webpush:keys` puis reporter `WEBPUSH_VAPID_PUBLIC_KEY`, `WEBPUSH_VAPID_PRIVATE_KEY` et `WEBPUSH_VAPID_SUBJECT` (adresse `mailto:…`) dans `.env`. Les variables sont déjà dans `.env.example` avec des valeurs vides ; `.env` n'a pas été touché. La commande génère elle-même une configuration OpenSSL minimale sur les postes où le `openssl.cnf` par défaut est absent (cas rencontré sur Windows/Laragon).
+2. `php artisan config:clear`.
+3. HTTPS obligatoire pour le service worker et le Push : renseigner `APP_URL` et passer `FORCE_HTTPS=true` en production.
+4. Avec `QUEUE_CONNECTION=database`, prévoir un worker (`php artisan queue:work`) ; sans worker, les notifications restent en attente dans la file.
+
+### Fichiers créés
+
+- `database/migrations/2026_11_20_000001_create_push_subscriptions_table.php`
+- `database/factories/PushSubscriptionFactory.php`
+- `app/Models/PushSubscription.php`
+- `app/Policies/PushSubscriptionPolicy.php`
+- `app/Services/PushNotificationService.php`
+- `app/Jobs/SendAnnoncePushNotification.php`
+- `app/Console/Commands/GenerateVapidKeys.php`
+- `app/Http/Controllers/Public/AppInstallController.php`
+- `app/Http/Requests/Public/StorePushSubscriptionRequest.php`
+- `config/webpush.php`
+- `resources/js/pwa.js`
+- `resources/js/Pages/Public/AppInstall.vue`
+- `public/sw.js`, `public/icons/icon.svg`, `public/icons/icon-192.png`, `public/icons/icon-512.png`, `public/icons/icon-maskable-192.png`, `public/icons/badge-72.png`
+- `tests/Feature/AppInstallationTest.php`
+- `tests/Feature/AnnoncePushNotificationTest.php`
+- `tests/Feature/GenerateVapidKeysTest.php`
+
+### Fichiers modifiés
+
+- `routes/web.php`, `bootstrap/app.php`, `.env.example`
+- `app/Providers/AppServiceProvider.php`
+- `app/Http/Controllers/Admin/ParoisseSettingsController.php`
+- `app/Http/Controllers/Admin/AnnonceController.php` (parse de `publie_le` en Carbon + déclenchement du job)
+- `resources/views/app.blade.php` (jeton CSRF, manifeste et thème par paroisse)
+- `resources/js/app.js`, `resources/js/Pages/Admin/Paroisse/Edit.vue`
+- `tests/Frontend/InputRendering.test.mjs`
+- `composer.json`, `composer.lock`, `SYNTHESE.md`
+
+### Vérifications
+
+- Tests ciblés : 20 tests réussis, 76 assertions.
+- Suite complète : **315 tests réussis, 1 805 assertions**, 0 échec (295 tests / 1 729 assertions avant cette étape).
+- `node --test tests/Frontend/InputRendering.test.mjs` : 4 tests réussis.
+- `npm run build` : réussi, 900 modules transformés.
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+- Migration sur la base locale : réussie.
+
+### Poids
+
+- JavaScript principal : 120,14 → 120,27 kB gzip (+0,13 kB).
+- Chunk PWA `pwa` : 0,46 kB gzip, chargé uniquement à la demande.
+- Chunk `AppInstall` : 2,93 kB gzip, chargé uniquement à la demande.
+- Aucune bibliothèque JavaScript ajoutée ; une seule dépendance PHP ajoutée (Web Push).
+
+### Contrôles à faire par l'utilisateur
+
+- Ouvrir `/p/{slug}/app` sur Android et iPhone ; vérifier l'ajout à l'écran d'accueil et l'ouverture en plein écran.
+- Activer les notifications, puis créer une annonce dans `/admin/annonces` ; vérifier la réception, application ouverte puis fermée.
+- Vérifier le QR code « Application mobile » dans `/admin/paroisse` et le partager à deux téléphones de paroisses différentes.
+- Désactiver les notifications sur un appareil puis vérifier qu'il ne reçoit plus rien.
+- Vérifier qu'une annonce programmée notifie à l'heure prévue (worker de file actif).
+
+### Non vérifié
+
+- Le rendu visuel et l'installation réelle sur téléphone n'ont pas été ouverts par l'assistant.
+- L'envoi réel d'une notification Web Push n'a pas été testé : les clés VAPID ne sont pas renseignées et aucun service de push tiers n'a été contacté.
+
+### Correctifs suite au retour utilisateur (écran de réglages)
+
+- **Messages de validation illisibles** : la locale est `fr` avec `fr` comme repli, mais aucun fichier de traduction n'existait. Laravel affichait donc la clé brute `validation.required` au lieu d'un message. Ajout de `lang/fr/validation.php` (messages français standards). Un champ vide affiche désormais « Le champ nom est obligatoire. ».
+- **Erreur 500 à l'enregistrement des réglages** : avec `forceFormData: true`, Inertia envoie `logo=""` et `banniere=""` lorsqu'aucun fichier n'est choisi. Ces clés, bien que non fillables, étaient transmises à `Paroisse::update()` et provoquaient une `MassAssignmentException`. Elles sont désormais retirées de `$data` avant la mise à jour (`unset($data['logo'], $data['banniere'])`).
+- La capture fournie montrait l'ancien rendu du formulaire (placeholders de la refonte précédente) : un redémarrage du serveur de développement et un rechargement forcé du navigateur sont nécessaires pour voir la version actuelle (carte « Application mobile » incluse).
+
+Fichiers ajoutés :
+
+- `lang/fr/validation.php`
+- `tests/Feature/FrenchValidationMessagesTest.php`
+- `tests/Feature/ParoisseSettingsTest.php`
+
+- **Cause racine de « Le champ nom est obligatoire » alors que le champ est rempli** : les formulaires avec `forceFormData: true` envoyaient un vrai `PUT` avec un corps `multipart/form-data`. PHP n'analyse pas le multipart pour les requêtes PUT : `$request->all()` était vide, donc `nom` arrivait null au validateur. Correction dans `Admin/Paroisse/Edit.vue` et `Admin/Annonces/Form.vue` : envoi d'un `POST` avec `_method=PUT` (override de méthode pris en charge par Laravel), ce qui conserve les fichiers et les champs texte.
+
+Fichiers ajoutés :
+
+- `tests/Feature/MultipartFormSubmissionTest.php`
+
+Vérifications après correctifs : **320 tests réussis, 1 814 assertions**, 4 tests frontend réussis, Pint sans écart, `npm run build` réussi (900 modules).
+
+## Refonte de la page d'accueil `/` (20 novembre 2026)
+
+### Décision validée par l'utilisateur
+
+- **Choix A** : au clic sur l'image, l'utilisateur est mené directement à `/p/{slug}` si sa paroisse est déjà mémorisée sur l'appareil, sinon à une page de choix de la paroisse.
+- Un bouton séparé « Administration » mène à `/admin/dashboard` si l'utilisateur est connecté, sinon à `/login`. Aucun lien d'inscription (inscription désactivée).
+- Image fournie par l'utilisateur : `public/image/téléchargement.jpg` (70 Ko).
+
+### Résultat
+
+- L'ancien template Laravel par défaut est remplacé par une page d'accueil crème/or, mobile d'abord, avec l'image en grand cliquable sur toute sa surface. Un repli sur l'icône d'église est prévu si l'image ne charge pas.
+- Nouvelle route publique `GET /paroisses` (nom `paroisses.choisir`) : liste des paroisses avec logo ou icône. Le choix mémorise le slug dans `localStorage` puis ouvre la page publique correspondante.
+- La clé `paroisses_paroisse_slug` est la même que celle utilisée par la page d'installation de l'application : un fidèle ayant ouvert un lien d'invitation est reconnu ensuite sur l'accueil.
+- La page d'accueil ne fait **aucune requête en base**, afin de rester servie avant les migrations (constraint mise en évidence par `ExampleTest`).
+
+### Fichiers créés
+
+- `app/Http/Controllers/Public/AccueilController.php`
+- `resources/js/Pages/Public/ChoisirParoisse.vue`
+- `tests/Feature/AccueilTest.php`
+
+### Fichiers modifiés
+
+- `routes/web.php` (contrôleur pour `/`, route `paroisses.choisir`, nom `welcome`)
+- `resources/js/Pages/Welcome.vue` (remplacement complet)
+- `tests/Frontend/InputRendering.test.mjs`
+- `SYNTHESE.md`
+
+### Vérifications
+
+- **322 tests réussis, 1 842 assertions**, 0 échec.
+- 5 tests frontend réussis ; `npm run build` réussi (901 modules) ; Pint sans écart.
+- Contrôle HTTP : `/image/t%C3%A9l%C3%A9chargement.jpg` → `200 image/jpeg` (71 500 octets) ; `/` → `200`.
+
+### Non vérifié
+
+- Le rendu visuel de l'accueil et de la liste des paroisses n'a pas été ouvert dans un navigateur par l'assistant.
+
+## Ajustements visuels et mode sombre (20 novembre 2026)
+
+### Demandes de l'utilisateur
+
+1. L'image de l'accueil doit occuper **tout l'écran** et servir de fond.
+2. La couleur choisie par l'admin pour sa paroisse doit s'appliquer à tout ce qui concerne cette paroisse, y compris pour le paroissien.
+3. Les images choisies par l'admin (bannière de paroisse, image d'annonce) doivent s'afficher pour le paroissien **et** être visibles en aperçu côté admin.
+4. Ajouter un changement de mode clair / sombre.
+
+### Résultat
+
+- **Accueil** : l'image `public/image/téléchargement.jpg` couvre désormais tout le viewport (`absolute inset-0`, `object-cover`) avec un voile léger pour la lisibilité. Le clic sur n'importe quelle partie vide du fond mène à la paroisse ; les boutons restent cliquables séparément.
+- **Mode sombre** : module `resources/js/theme.js` (stockage `paroisses_theme`, respect de `prefers-color-scheme` par défaut), script inline dans `app.blade.php` appliqué avant le rendu (pas de flash), et composant `ThemeToggle.vue` placé sur l'accueil, dans l'administration (barre latérale + en-tête mobile), sur la page publique de la paroisse et sur la page de choix.
+- **Couleur de paroisse** : déjà propagée via la variable CSS `--accent` sur les pages publiques et le layout admin. Complété sur la carte de synthèse des réglages et sur la liste des paroisses (liseré de la couleur de chaque paroisse). Un test vérifie que le choix de l'admin est exposé au paroissien comme à l'admin.
+- **Images** : déjà implémentées (bannière + logo + image d'annonce, aperçus admin). Le correctif `POST` + `_method=PUT` les rend de nouveau fonctionnelles à l'enregistrement ; un test vérifie qu'une bannière téléversée apparaît dans les props de la page publique.
+
+### Fichiers créés
+
+- `resources/js/theme.js`
+- `resources/js/Components/UI/ThemeToggle.vue`
+
+### Fichiers modifiés
+
+- `resources/js/Pages/Welcome.vue` (image plein écran + bouton de thème)
+- `resources/js/Layouts/AdminLayout.vue`, `resources/js/Pages/Public/Paroisse.vue`, `resources/js/Pages/Public/ChoisirParoisse.vue`
+- `resources/js/Pages/Admin/Paroisse/Edit.vue`, `app/Http/Controllers/Public/AccueilController.php`
+- `resources/views/app.blade.php` (script de thème avant peinture)
+- `tests/Feature/AccueilTest.php`, `tests/Feature/MultipartFormSubmissionTest.php`, `tests/Frontend/InputRendering.test.mjs`
+- `SYNTHESE.md`
+
+### Vérifications
+
+- **324 tests réussis, 1 848 assertions**, 0 échec ; 5 tests frontend réussis.
+- `npm run build` réussi (903 modules) ; Pint sans écart.
+- Le chunk du bouton de thème pèse 0,95 Ko gzip et est chargé à la demande.
+
+### Non vérifié
+
+- Le rendu visuel (image plein écran, mode sombre, couleurs) n'a pas été ouvert dans un navigateur par l'assistant.
+
+### Correctif — accès de l'équipe depuis l'accueil
+
+- Le bouton « Administration » était conditionné par `Route::has('login')` (toujours vrai), donc affiché à tous les paroissiens.
+- Le contrôleur transmet maintenant `acces_equipe`, calculé selon le rôle :
+  - `'connexion'` pour un visiteur : seul un **discret bouton icône** (cadenas) est affiché, sans le libellé « Administration », et mène à `/login` ;
+  - `'equipe'` pour un secrétaire connecté : bouton « **Mon espace** » vers `/admin/dashboard`, où ses permissions lui donnent accès aux annonces, aux intentions, etc. ;
+  - `'administration'` pour un admin ou super-admin connecté : bouton « Administration » vers `/admin/dashboard`.
+- Ainsi le paroissien n'a pas de bouton admin, mais l'équipe peut toujours se connecter et accéder à son interface.
+- Tests dans `AccueilTest` : visiteur → `connexion`, secrétaire → `equipe`, admin → `administration`.
+
+Vérifications finales : **326 tests réussis, 1 872 assertions**, 5 tests frontend, `npm run build` réussi (903 modules), Pint sans écart.
+
+## Carrousel d'images sur les pages d'authentification (20 novembre 2026)
+
+- Le panneau gauche de `GuestLayout.vue` (connexion, mot de passe oublié, réinitialisation, inscription) n'était qu'un fond bleu uni avec un filigrane. Il affiche désormais un **carrousel d'images** en fond, avec voile sombre pour garder le texte lisible, défilement automatique toutes les 5 secondes et pastilles de navigation cliquables.
+- Nouveau composant `resources/js/Components/Public/AuthImageCarousel.vue` : accepte une liste d'images via la prop `images`, défilement désactivé si `prefers-reduced-motion` ou une seule image, boutons accessibles (`aria-label`).
+- Comme `Register.vue` utilise `GuestLayout`, l'inscription bénéficie du même panneau (la route d'inscription reste désactivée).
+- Les images sont **découvertes automatiquement** dans `public/image` : `HandleInertiaRequests` transmet la prop partagée `auth_images` (images `jpg/jpeg/png/webp` du dossier, encodées pour l'URL). L'utilisateur n'a qu'à déposer ses images dans le dossier : elles apparaissent dans le carrousel sans modification de code.
+- Deux images sont actuellement présentes : `téléchargement.jpg` et `téléchargement1.jpg`. Le `.jfif` est exclu volontairement : le serveur ne le diffuse pas (404). Les prochaines images doivent donc être enregistrées en `.jpg`, `.jpeg`, `.png` ou `.webp`.
+- Correction apportée au passage : `public_path()` ne prend pas l'option `GLOB_BRACE`, celle-ci doit être passée à `glob()`.
+
+Fichiers : `resources/js/Components/Public/AuthImageCarousel.vue` (créé), `resources/js/Layouts/GuestLayout.vue`, `tests/Frontend/InputRendering.test.mjs` (modifiés).
+
+Vérifications : **327 tests réussis, 1 875 assertions**, 6 tests frontend, `npm run build` réussi (904 modules), Pint sans écart. Rendu visuel non ouvert dans un navigateur par l'assistant.
+
+## Vidéo de fond sur la page d'accueil (20 novembre 2026)
+
+- L'utilisateur souhaite remplacer l'image fixe de `/` par une **vidéo jouée en arrière-plan**.
+- `HandleInertiaRequests` transmet la prop partagée `accueil_video` : la première vidéo trouvée dans **`public/image`** (formats `mp4`, `webm`, `ogv`), ou `null` si aucun fichier n'est présent. Comme pour les images du carrousel, il suffit de déposer le fichier : aucun code à modifier. L'utilisateur a choisi de tout mettre dans `public/image` (le nom attendu est `video.mp4`, avec extension).
+- `Welcome.vue` affiche la `<video>` en `autoplay`, `muted`, `loop`, `playsinline`, `preload="metadata"`, avec l'image existante comme `poster` et en repli (erreur de lecture ou `prefers-reduced-motion`). Le clic sur le fond mène toujours à la paroisse.
+- Aucune vidéo n'est encore fournie : tant qu'aucun `mp4/webm/ogv` n'est présent dans `public/image`, l'image continue de s'afficher.
+
+Fichiers modifiés : `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/Pages/Welcome.vue`, `tests/Feature/AccueilTest.php`, `tests/Frontend/InputRendering.test.mjs`, `SYNTHESE.md`.
+
+Vérifications : **328 tests réussis, 1 877 assertions**, 6 tests frontend, `npm run build` réussi (904 modules), Pint sans écart. Rendu vidéo non ouvert dans un navigateur par l'assistant.
+
+### Correctif — vidéo non visible après actualisation
+
+- Diagnostic : le fichier `public/image/video.mp4` existe (1,6 Mo, MP4 H.264 valide), la prop `accueil_video` est bien transmise (`/image/video.mp4`) et le serveur répond `200 video/mp4`. Le problème venait de l'autoplay : l'attribut Vue `muted` n'est pas toujours appliqué comme propriété DOM, ce qui fait refuser la lecture par le navigateur (le poster — l'image — restait affiché).
+- Correction : `Welcome.vue` cible l'élément avec une ref, force `video.muted = true` / `defaultMuted`, puis appelle explicitement `video.play()`. Si la lecture est encore refusée, on revient à l'image fixe. `preload="metadata"` est passé en `preload="auto"` et le voile assombri est réduit de `/60` à `/45` pour mieux voir la vidéo.
+- À noter : la vidéo reste volontairement remplacée par l'image si `prefers-reduced-motion` est actif dans le système ou le navigateur.
+- Test frontend mis à jour pour vérifier le forçage de `muted` et l'appel à `play()`.
+
+### Cause réelle de la vidéo invisible (props Inertia)
+
+- Le serveur transmet `accueil_video` et `acces_equipe` en snake_case, mais `Welcome.vue` déclarait ses props en camelCase (`accueilVideo`, `accesEquipe`). **Inertia ne convertit pas les noms de props** : les valeurs restaient à leur défaut (`null` / `connexion`), donc la balise `<video>` n'était jamais rendue et l'accès équipe était toujours celui d'un visiteur.
+- Correction : les props du composant portent désormais exactement les mêmes noms que côté serveur (`accueil_video`, `acces_equipe`). La lecture est aussi relancée sur `loadeddata` / `canplay` (un appel trop tôt à `play()` peut être annulé), sans repli sur l'image sauf erreur de chargement réelle.
+- Les tests frontend vérifient maintenant ces noms de props pour éviter la régression.
+
+## Corrections UI — espace admin et couleur par paroisse (25 novembre 2026)
+
+### Résultat
+
+- Une seule déconnexion, dans l'en-tête (icône avec `aria-label` et `title`), visible sur desktop comme sur mobile. Le bloc utilisateur en bas de sidebar mène au profil et n'est plus un menu de déconnexion.
+- En-tête de sidebar différencié : « Paroisses du Bénin / Super administration » avec icône neutre pour le super-admin ; nom de la paroisse + logo ou initiales sur l'accent, sous-titre « Administration » ou « Secrétariat », pour les autres rôles. Rôles traduits dans le bloc utilisateur.
+- Menu défini une seule fois dans `resources/js/Composables/adminNavigation.js` (libellé, route, icône, permission, rôle) ; sidebar et navigation mobile utilisent la même source. Icônes distinctes ajoutées : Activité, Avis, Liturgie, Équipe, Déconnexion.
+- Mobile : en-tête en trois zones `[menu] [titre tronqué] [thème + déconnexion]`, hauteur fixe et `safe-area-inset-top` ; un seul bouton de thème ; barre du bas limitée à 4 entrées + « Plus » avec panneau (bottom sheet), libellés sur une ligne en `text-[11px]`, cibles de 44 px et `safe-area-inset-bottom`. Le contenu dégage la barre (`.pb-bottom-nav`).
+- Contraste : une seule fonction WCAG côté PHP (`ColorContrast`) et son équivalent JS (`Composables/accent.js`), seuil 4.5:1. Palette unique `App\Support\AccentColors` partagée par Inertia ; correction des presets qui échouaient (#EA580C → #C2410C, #CA8A04 → #A16207, #65A30D → #4D7C0F, #059669 → #047857, #0891B2 → #155E75). Les deux FormRequests utilisent le même message d'erreur.
+- Accent : `tailwind.config.js` expose `accent`, `accent-hover`, `accent-soft` via `rgb(var(--accent) / <alpha-value>)`. Les variables RVB sont posées sur `<html>` (`app.blade.php`) et sur les racines Vue ; `theme_color` et le manifeste PWA suivent la couleur de la paroisse. Boutons, liens, onglets actifs, sidebar, badges, focus, pagination et toggles utilisent l'accent ; les couleurs sémantiques (rouge/vert/ambre, couleur liturgique du jour) restent inchangées.
+- Médias : logo et bannière enregistrés dans `storage/app/public/paroisses/{id}/logo.*` et `banniere.*`, ancien fichier supprimé ; le logo apparaît dans l'en-tête admin de sa paroisse, sur `/p/{slug}` et dans le manifeste PWA (icône « any », repli sur les icônes par défaut). Props partagées limitées à la paroisse courante ; cache public invalidé pour logo, bannière et couleur.
+
+### Vérifications
+
+- Suite PHP complète : **335 tests réussis, 1 926 assertions**, 0 échec (`php artisan test --compact`).
+- Frontend : 8 tests réussis (`node --test tests/Frontend/InputRendering.test.mjs`), `npm run build` réussi (911 modules transformés).
+- `vendor/bin/pint --dirty --format agent` : aucun écart résiduel (un import réordonné dans `AppInstallController.php`).
+- Ajouts de tests : presets WCAG ≥ 4.5 et rejet des anciennes valeurs (`ColorContrastTest`), équivalent JS (`InputRendering.test.mjs`), isolation du logo et props partagées (`ParoisseLogoIsolationTest`), manifeste avec logo (`AppInstallationTest`), invalidation du cache pour logo/bannière/couleur (`CacheInvalidationTest`).
+
+### Points de vigilance
+
+- L'autorisation des réglages de paroisse reste **admin uniquement** : un test existant (`TeamControllerTest::test_secretariat_is_forbidden_from_team_and_paroisse_settings`) exige 403 pour le secrétariat. La demande « secrétariat peut modifier le logo » n'a donc pas été appliquée sans accord pour modifier ce test.
+- Il n'existe aucune route d'administration prenant l'identifiant d'une autre paroisse : l'isolation du logo est vérifiée par les props partagées et le dossier de stockage ; les ressources liées à une autre paroisse restent en 404 via le scope global.
+
+### Vérifications à faire par l'utilisateur
+
+- Sidebar et en-tête mobile à 360 / 390 / 768 px, clair et sombre : aucun chevauchement soleil/menu, titre tronqué correctement, un seul bouton de thème.
+- Barre du bas : 4 entrées lisibles + « Plus », panneau accessible, « Voir le site public » visible malgré la barre.
+- Tableau de bord : cartes de stats sur 2 colonnes, carte « Prochaine messe » sans bande bleue vide.
+- Couleur : choisir chaque preset, vérifier qu'aucun message « trop claire » n'apparaît et que l'aperçu se met à jour avant Enregistrer ; vérifier qu'une seconde paroisse garde sa couleur.
+- Logo : téléverser un logo, le voir dans l'en-tête admin, sur la page publique et comme icône PWA installée ; vérifier qu'il n'apparaît pas dans l'en-tête super-admin.
+
+## Points 8 et 9 — Hero photographique et suppression du layout Breeze (25 novembre 2026)
+
+### Point 8 — Image d'en-tête en arrière-plan
+
+- `HeroSection.vue` : la carte image de droite est supprimée ; la bannière de la paroisse couvre toute la section (`object-cover`, `loading="eager"`, `fetchpriority="high"`, `decoding="async"`).
+- Deux calques : mode clair dégradé blanc cassé 0,95 → 0,75, mode sombre dégradé bleu nuit 0,90 → 0,70, plus forts du côté du texte (vertical sur mobile, horizontal à partir de `md`). Titre, paragraphe, liens et boutons utilisent des couleurs neutres lisibles sur les deux fonds.
+- Sans bannière : dégradé issu de `--accent-soft` (couleur de la paroisse) et filigrane discret ; le contraste reste identique.
+- La carte « Prochaine messe » reste à côté du texte sur grand écran, en dessous sur mobile, avec fond semi-opaque et `backdrop-blur-md`.
+- Un test frontend calcule le contraste WCAG des calques composés sur une image blanche et une image noire : ≥ 4,5 dans les deux modes.
+
+### Point 9 — Profil et layout Breeze
+
+- `Profile/Edit.vue` utilise `AdminLayout` : sidebar et en-tête uniques pour admin, secrétariat et super admin. Le menu s'adapte au rôle (entrées `/super` pour le super admin) et gagne une entrée « Mon profil » active sur `*.profile.edit`.
+- `/super/profile` et `/admin/profile` sont les URL canoniques ; `/profile` redirige selon le rôle, la mise à jour du profil renvoie vers l'espace du rôle, le super admin est redirigé depuis `/admin/profile` et un membre d'équipe reçoit 403 sur `/super/profile` (`can:manage-paroisses`). Les tests existants de redirection et de rendu ont été adaptés.
+- Formulaires réécrits avec `Input` et `Button` du projet (modes clair et sombre), `UI/Modal` pour la suppression ; plus de texte « gris sur gris » illisible.
+- Layout et composants Breeze devenus inutiles supprimés : `AuthenticatedLayout`, `ApplicationLogo` (logo Laravel), `NavLink`, `ResponsiveNavLink`, `Dropdown`, `DropdownLink`, `Modal`, `DangerButton`, `SecondaryButton`. Les composants encore utilisés par les pages d'authentification sont conservés.
+- Aucun écran d'authentification n'utilisait `AuthenticatedLayout` : ils restent sur `GuestLayout`, qui affiche déjà le nom « Paroisses » et l'icône église. Les derniers replis de titre « Laravel » (`app.js`, `app.blade.php`) sont remplacés par « Paroisses ».
+
+### Vérifications
+
+- Suite PHP complète : **341 tests réussis, 1 969 assertions**, 0 échec (`php artisan test --compact`).
+- Frontend : **11 tests réussis** (`node --test tests/Frontend/InputRendering.test.mjs`).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+- `npm run build` : réussi, 903 modules transformés. Poids gzip (avant → après) : JavaScript principal 120,27 → 120,34 Ko (+0,07), CSS 12,94 → 12,25 Ko (−0,69), chunk de la page paroisse 7,13 → 7,54 Ko (+0,41). Aucune dépendance ajoutée.
+- Ajouts de tests : `ProfileLayoutTest` (profils admin/secrétariat/super, garde de rôle, redirection de l'URL historique), redirection après mise à jour dans `ProfileTest`, contraste des calques, suppression des fichiers Breeze, champs du profil en composants du projet et absence de repli « Laravel » dans `InputRendering.test.mjs`.
+
+### Contrôles à faire par l'utilisateur
+
+- Page `/p/{slug}` avec une bannière claire et une bannière sombre, en clair et en sombre, à 360 / 768 / 1280 px : lisibilité du titre, du paragraphe et des boutons, carte « Prochaine messe » translucide sans débordement.
+- Profil admin, secrétaire et super admin : sidebar et en-tête cohérents, aucun logo Laravel, champs et boutons lisibles en mode sombre, formulaire de suppression utilisable.
+- Depuis `/profile`, vérifier l'arrivée dans `/super` pour le super admin et dans `/admin` pour l'équipe ; « Mon profil » doit être accessible depuis la sidebar et le panneau « Plus » sur mobile.
+
+

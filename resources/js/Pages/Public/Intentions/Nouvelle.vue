@@ -7,7 +7,7 @@
 
       <div class="min-w-0">
         <header>
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Votre demande
           </p>
           <h1 class="mt-3 font-display text-4xl text-gray-900 dark:text-white sm:text-5xl">
@@ -134,7 +134,7 @@
           Vous avez déjà un code de suivi ?
           <Link
             :href="route('paroisse.intentions.suivi', paroisse.slug)"
-            class="font-semibold text-spiritual-700 underline-offset-4 hover:underline dark:text-spiritual-300"
+            class="font-semibold text-accent underline-offset-4 hover:underline dark:text-spiritual-300"
           >
             Suivre ma demande
           </Link>

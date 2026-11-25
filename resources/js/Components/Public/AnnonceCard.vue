@@ -2,7 +2,7 @@
   <component
     :is="href ? Link : 'div'"
     :href="href"
-    :class="['block h-full', href ? 'group rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-spiritual-600' : '']"
+    :class="['block h-full', href ? 'group rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent' : '']"
   >
     <Card
       padding="none"
@@ -42,7 +42,7 @@
 
         <div class="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-gray-500 dark:text-gray-400">
           <span>{{ formatDate(annonce.publie_le) }}</span>
-          <span v-if="href" class="inline-flex items-center gap-1 font-semibold text-spiritual-700 transition-all group-hover:gap-2 dark:text-spiritual-300">
+          <span v-if="href" class="inline-flex items-center gap-1 font-semibold text-accent transition-all group-hover:gap-2 dark:text-spiritual-300">
             Lire
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7-7 7M21 12H3" />

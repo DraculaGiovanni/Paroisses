@@ -51,19 +51,23 @@
         </div>
 
         <div v-if="prochaine_messe" class="flex flex-col gap-5 border-t border-cream-200 px-5 py-6 dark:border-gray-700 sm:flex-row sm:items-center sm:px-6">
-          <div class="flex shrink-0 flex-row items-center gap-3 rounded-2xl bg-spiritual-700 px-4 py-3 text-white sm:w-24 sm:flex-col sm:gap-0">
-            <span class="text-xs font-semibold uppercase tracking-wide text-spiritual-100">
+          <div
+            v-if="prochaine_messe.heure"
+            class="flex shrink-0 flex-row items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-white sm:w-24 sm:flex-col sm:gap-0"
+          >
+            <span class="text-xs font-semibold uppercase tracking-wide text-white/80">
               {{ jourLabel(prochaine_messe.jour_semaine) }}
             </span>
             <span class="font-display text-2xl leading-none">{{ prochaine_messe.heure }}</span>
           </div>
           <div class="min-w-0">
-            <p class="font-display text-2xl text-gray-900 dark:text-white sm:text-3xl">
+            <p class="break-words font-display text-2xl text-gray-900 dark:text-white sm:text-3xl">
               {{ prochaine_messe.type || 'Messe' }}
             </p>
-            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-              <span class="font-semibold text-gray-900 dark:text-white">{{ prochaine_messe.heure_fin ? `${prochaine_messe.heure} – ${prochaine_messe.heure_fin}` : prochaine_messe.heure }}</span>
-              <span v-if="prochaine_messe.lieu"> · {{ prochaine_messe.lieu }}</span>
+            <p class="mt-2 break-words text-sm text-gray-600 dark:text-gray-300">
+              <span v-if="prochaine_messe.heure" class="font-semibold text-gray-900 dark:text-white">{{ heureLabel }}</span>
+              <span v-if="prochaine_messe.lieu">{{ prochaine_messe.heure ? ' · ' : '' }}{{ prochaine_messe.lieu }}</span>
+              <span v-if="!prochaine_messe.heure && !prochaine_messe.lieu">Heure et lieu à confirmer.</span>
             </p>
           </div>
         </div>
@@ -79,7 +83,7 @@
       <!-- Actions rapides -->
       <Card padding="none" class="border-t-2 border-spiritual-600">
         <div class="border-b border-cream-200 px-5 py-4 dark:border-gray-700 sm:px-6">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
             Actions rapides
           </p>
         </div>
@@ -87,7 +91,7 @@
         <div class="space-y-3 p-5 sm:p-6">
           <Button
             :href="route('admin.annonces.create')"
-            variant="gold"
+            variant="primary"
             size="lg"
             full-width
             class="justify-start"
@@ -136,6 +140,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
@@ -144,7 +149,11 @@ import Button from '@/Components/UI/Button.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
 import StatCard from '@/Components/Admin/StatCard.vue';
 
-defineProps({
+const JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+const jourLabel = (jour) => JOURS[jour] || '';
+
+const props = defineProps({
   stats: {
     type: Object,
     default: () => ({
@@ -160,7 +169,9 @@ defineProps({
   },
 });
 
-const JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const heureLabel = computed(() => {
+  const messe = props.prochaine_messe;
 
-const jourLabel = (jour) => JOURS[jour] || '';
+  return messe?.heure_fin ? `${messe.heure} – ${messe.heure_fin}` : messe?.heure || '';
+});
 </script>

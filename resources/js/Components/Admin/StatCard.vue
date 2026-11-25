@@ -6,7 +6,7 @@
           <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
             {{ title }}
           </p>
-          <p class="mt-3 font-display text-3xl leading-none text-gray-900 dark:text-white sm:text-4xl">
+          <p class="mt-3 break-words font-display text-2xl leading-none text-gray-900 dark:text-white sm:text-4xl">
             {{ value }}
           </p>
         </div>
@@ -50,9 +50,9 @@ const props = defineProps({
 
 const colorMap = {
   spiritual: {
-    border: 'border-spiritual-600',
-    iconBg: 'bg-spiritual-100 dark:bg-spiritual-900/30',
-    icon: 'text-spiritual-600 dark:text-spiritual-300',
+    border: 'border-accent',
+    iconBg: 'bg-accent-soft',
+    icon: 'text-accent',
   },
   gold: {
     border: 'border-gold-500',

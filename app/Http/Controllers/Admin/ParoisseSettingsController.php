@@ -36,7 +36,13 @@ class ParoisseSettingsController extends Controller
         $paroisse = $request->user()->paroisse;
         $data = $request->validated();
 
-        foreach (['logo', 'banniere'] as $champ) {
+        // Les fichiers ne sont pas des colonnes de la table : Inertia envoie
+        // une chaîne vide quand aucun fichier n'est sélectionné (forceFormData).
+        unset($data['logo'], $data['banniere']);
+
+        // Un seul dossier par paroisse et un nom de fichier prévisible :
+        // storage/app/public/paroisses/{id}/logo.* et banniere.*
+        foreach (['logo' => 'logo', 'banniere' => 'banniere'] as $champ => $nomFichier) {
             if (! $request->hasFile($champ)) {
                 continue;
             }
@@ -45,8 +51,12 @@ class ParoisseSettingsController extends Controller
                 Storage::disk('public')->delete($paroisse->{$champ.'_path'});
             }
 
-            $data[$champ.'_path'] = $request->file($champ)->store(
+            $fichier = $request->file($champ);
+            $extension = strtolower($fichier->getClientOriginalExtension() ?: $fichier->guessExtension());
+
+            $data[$champ.'_path'] = $fichier->storeAs(
                 'paroisses/'.$paroisse->id,
+                $nomFichier.'.'.$extension,
                 'public',
             );
         }
@@ -74,6 +84,27 @@ class ParoisseSettingsController extends Controller
 
         $paroisse = $request->user()->paroisse;
         $url = route('paroisse.show', $paroisse);
+
+        $renderer = new ImageRenderer(
+            new RendererStyle(320, 2),
+            new SvgImageBackEnd,
+        );
+
+        $svg = (new Writer($renderer))->writeString($url);
+
+        return response($svg, 200)->header('Content-Type', 'image/svg+xml');
+    }
+
+    /**
+     * QR code du lien d'installation de l'application, au format SVG.
+     */
+    public function qrCodeApp(Request $request): Response
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->paroisse_id, 403);
+
+        $paroisse = $request->user()->paroisse;
+        $url = route('paroisse.app.install', $paroisse);
 
         $renderer = new ImageRenderer(
             new RendererStyle(320, 2),

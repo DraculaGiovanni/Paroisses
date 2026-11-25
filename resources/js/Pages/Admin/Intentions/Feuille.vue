@@ -7,7 +7,7 @@
             <div class="print:hidden">
                 <Link
                     :href="route('admin.intentions.index')"
-                    class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-spiritual-700 dark:text-spiritual-300"
+                    class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent"
                 >
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -53,7 +53,7 @@
                             id="date_feuille"
                             v-model="date"
                             type="date"
-                            class="mt-1 block min-h-11 rounded-xl border-0 bg-cream-50 px-3 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-cream-300 focus:ring-2 focus:ring-spiritual-600 dark:bg-gray-800 dark:text-white dark:ring-gray-700"
+                            class="mt-1 block min-h-11 rounded-xl border-0 bg-cream-50 px-3 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-cream-300 focus:ring-2 focus:ring-accent dark:bg-gray-800 dark:text-white dark:ring-gray-700"
                         />
                     </div>
 
@@ -80,7 +80,7 @@
             <article class="mt-8 border-t-4 border-gold-500 bg-white p-5 text-gray-900 shadow-soft dark:bg-gray-900 dark:text-white print:mt-0 print:border-black print:p-0 print:shadow-none sm:p-8">
                 <header class="flex flex-wrap items-end justify-between gap-4 border-b border-cream-300 pb-5 dark:border-gray-700 print:border-black">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-700 dark:text-spiritual-300 print:text-black">
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent print:text-black">
                             {{ paroisse?.nom || 'Paroisse' }}
                         </p>
                         <h2 class="mt-2 font-display text-3xl print:text-2xl">
@@ -99,7 +99,7 @@
                 <div v-if="groupes.length > 0" class="mt-8 space-y-8 print:space-y-6">
                     <section v-for="groupe in groupes" :key="groupe.horaire" class="break-inside-avoid">
                         <div class="flex flex-wrap items-center gap-3 border-b border-cream-300 pb-2 dark:border-gray-700 print:border-black">
-                            <span class="inline-flex min-h-9 items-center rounded-lg bg-spiritual-700 px-3 text-sm font-semibold text-white print:bg-black">
+                            <span class="inline-flex min-h-9 items-center rounded-lg bg-accent px-3 text-sm font-semibold text-white print:bg-black">
                                 {{ groupe.heure || groupe.horaire }}
                             </span>
                             <h3 class="font-display text-xl">

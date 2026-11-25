@@ -10,6 +10,7 @@ use App\Models\Horaire;
 use App\Models\IntentionMesse;
 use App\Models\MessagePrive;
 use App\Models\Paroisse;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Observers\ActiviteObserver;
 use App\Observers\AnnonceObserver;
@@ -21,6 +22,7 @@ use App\Policies\AvisPolicy;
 use App\Policies\CouleurExceptionnellePolicy;
 use App\Policies\IntentionMessePolicy;
 use App\Policies\MessagePrivePolicy;
+use App\Policies\PushSubscriptionPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CouleurExceptionnelle::class, CouleurExceptionnellePolicy::class);
         Gate::policy(IntentionMesse::class, IntentionMessePolicy::class);
         Gate::policy(MessagePrive::class, MessagePrivePolicy::class);
+        Gate::policy(PushSubscription::class, PushSubscriptionPolicy::class);
         Gate::policy(Activite::class, ActivitePolicy::class);
         Gate::policy(Avis::class, AvisPolicy::class);
 

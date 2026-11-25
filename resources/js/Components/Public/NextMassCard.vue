@@ -4,7 +4,7 @@
       <div
         class="flex min-h-20 w-full shrink-0 flex-row items-center justify-center gap-3 rounded-2xl accent-solid px-4 py-3 sm:w-24 sm:flex-col sm:gap-0"
       >
-        <span class="text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-100">
+        <span class="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">
           {{ jourCourt }}
         </span>
         <span class="font-display text-3xl leading-none">{{ prochaineMesse.heure }}</span>
@@ -23,12 +23,17 @@
         </p>
         <p
           v-if="prochaineMesse.status === 'en_cours' && prochaineMesse.until"
-          class="mt-2 text-sm font-semibold text-spiritual-700 dark:text-spiritual-300"
+          class="mt-2 text-sm font-semibold text-accent"
         >
           Messe en cours — jusqu’à {{ prochaineMesse.until }}
         </p>
       </div>
     </div>
+  </Card>
+  <Card v-else padding="none" class="border-gold-200 dark:border-gold-900/60">
+    <p class="px-6 py-8 text-sm leading-relaxed text-gray-600 dark:text-gray-300 sm:px-7">
+      Aucune messe programmée pour le moment. Les horaires seront annoncés prochainement.
+    </p>
   </Card>
 </template>
 

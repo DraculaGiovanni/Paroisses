@@ -29,7 +29,7 @@ function formatDate(value) {
         <div class="sticky top-8">
           <Link
             :href="route('paroisse.annonces.index', paroisse.slug)"
-            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-spiritual-700 dark:text-spiritual-300"
+            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent"
           >
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -45,7 +45,7 @@ function formatDate(value) {
       <article class="min-w-0">
         <Link
           :href="route('paroisse.annonces.index', paroisse.slug)"
-          class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-spiritual-700 lg:hidden dark:text-spiritual-300"
+          class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent lg:hidden dark:text-spiritual-300"
         >
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -88,13 +88,13 @@ function formatDate(value) {
           <div class="mt-10 flex flex-wrap gap-3 border-t border-cream-200 pt-6 dark:border-gray-700">
             <Link
               :href="route('paroisse.show', paroisse.slug)"
-              class="inline-flex min-h-11 items-center rounded-xl bg-cream-100 px-4 text-sm font-semibold text-spiritual-700 hover:bg-cream-200 dark:bg-gray-800 dark:text-spiritual-300"
+              class="inline-flex min-h-11 items-center rounded-xl bg-cream-100 px-4 text-sm font-semibold text-accent hover:bg-cream-200 dark:bg-gray-800 dark:text-spiritual-300"
             >
               Retour à la paroisse
             </Link>
             <Link
               :href="route('paroisse.intentions.nouvelle', paroisse.slug)"
-              class="inline-flex min-h-11 items-center rounded-xl bg-spiritual-700 px-4 text-sm font-semibold text-white hover:bg-spiritual-800"
+              class="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               Demander une messe
             </Link>
