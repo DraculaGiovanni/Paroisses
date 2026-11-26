@@ -13,10 +13,12 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    // Registration désactivée : seul le super admin peut créer des comptes
-    // Route::get('register', [RegisteredUserController::class, 'create'])
-    //     ->name('register');
-    // Route::post('register', [RegisteredUserController::class, 'store']);
+    // Inscription publique réservée aux fidèles (aucun rattachement à une paroisse).
+    Route::get('register', [RegisteredUserController::class, 'create'])
+        ->name('register');
+
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:inscription.creation');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

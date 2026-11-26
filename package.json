@@ -23,8 +23,14 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@fontsource/cormorant-garamond": "^5.3.0",
         "@fontsource/inter": "^5.3.0",
+        "@formkit/auto-animate": "^0.11.0",
         "@vueuse/core": "^15.0.0",
-        "@vueuse/motion": "^3.0.3"
+        "@vueuse/motion": "^3.0.3",
+        "laravel-echo": "^2.6.3",
+        "leaflet": "^1.9.4",
+        "pusher-js": "^8.6.0",
+        "sweetalert2": "^11.26.26"
     }
 }

@@ -5,8 +5,13 @@ namespace App\Observers;
 use App\Models\Activite;
 use App\Models\Annonce;
 use App\Models\CouleurExceptionnelle;
+use App\Models\Creneau;
 use App\Models\Horaire;
+use App\Models\Indisponibilite;
 use App\Models\IntentionMesse;
+use App\Models\MessageCure;
+use App\Models\RendezVous;
+use App\Models\TypeMesse;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,7 +46,7 @@ class ActiviteObserver
     {
         $user = auth()->user();
 
-        if ($user === null) {
+        if ($user === null || $user->isFidele()) {
             return;
         }
 
@@ -97,6 +102,31 @@ class ActiviteObserver
                 'created' => 'utilisateur.cree',
                 'updated' => 'utilisateur.modifie',
                 'deleted' => null,
+            ],
+            $model instanceof Creneau => [
+                'created' => 'creneau.cree',
+                'updated' => 'creneau.modifie',
+                'deleted' => 'creneau.supprime',
+            ],
+            $model instanceof Indisponibilite => [
+                'created' => 'indisponibilite.ajoutee',
+                'updated' => null,
+                'deleted' => 'indisponibilite.supprimee',
+            ],
+            $model instanceof RendezVous => [
+                'created' => null,
+                'updated' => 'rendezvous.modifie',
+                'deleted' => 'rendezvous.supprime',
+            ],
+            $model instanceof MessageCure => [
+                'created' => null,
+                'updated' => 'message.cure.modifie',
+                'deleted' => 'message.cure.supprime',
+            ],
+            $model instanceof TypeMesse => [
+                'created' => 'type.messe.cree',
+                'updated' => 'type.messe.modifie',
+                'deleted' => 'type.messe.supprime',
             ],
             default => [],
         };

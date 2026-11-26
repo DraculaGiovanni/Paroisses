@@ -6,11 +6,17 @@ use App\Models\Activite;
 use App\Models\Annonce;
 use App\Models\Avis;
 use App\Models\CouleurExceptionnelle;
+use App\Models\Creneau;
 use App\Models\Horaire;
+use App\Models\Indisponibilite;
 use App\Models\IntentionMesse;
+use App\Models\MessageCure;
 use App\Models\MessagePrive;
+use App\Models\NotificationFidele;
 use App\Models\Paroisse;
 use App\Models\PushSubscription;
+use App\Models\RendezVous;
+use App\Models\TypeMesse;
 use App\Models\User;
 use App\Observers\ActiviteObserver;
 use App\Observers\AnnonceObserver;
@@ -20,9 +26,15 @@ use App\Observers\ParoisseObserver;
 use App\Policies\ActivitePolicy;
 use App\Policies\AvisPolicy;
 use App\Policies\CouleurExceptionnellePolicy;
+use App\Policies\CreneauPolicy;
+use App\Policies\IndisponibilitePolicy;
 use App\Policies\IntentionMessePolicy;
+use App\Policies\MessageCurePolicy;
 use App\Policies\MessagePrivePolicy;
+use App\Policies\NotificationFidelePolicy;
 use App\Policies\PushSubscriptionPolicy;
+use App\Policies\RendezVousPolicy;
+use App\Policies\TypeMessePolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +75,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PushSubscription::class, PushSubscriptionPolicy::class);
         Gate::policy(Activite::class, ActivitePolicy::class);
         Gate::policy(Avis::class, AvisPolicy::class);
+        Gate::policy(Creneau::class, CreneauPolicy::class);
+        Gate::policy(Indisponibilite::class, IndisponibilitePolicy::class);
+        Gate::policy(RendezVous::class, RendezVousPolicy::class);
+        Gate::policy(NotificationFidele::class, NotificationFidelePolicy::class);
+        Gate::policy(MessageCure::class, MessageCurePolicy::class);
+        Gate::policy(TypeMesse::class, TypeMessePolicy::class);
 
         // Enregistrement des observers pour invalidation du cache
         Horaire::observe(HoraireObserver::class);
@@ -77,6 +95,11 @@ class AppServiceProvider extends ServiceProvider
         IntentionMesse::observe($activityObserver);
         CouleurExceptionnelle::observe($activityObserver);
         User::observe($activityObserver);
+        Creneau::observe($activityObserver);
+        Indisponibilite::observe($activityObserver);
+        RendezVous::observe($activityObserver);
+        MessageCure::observe($activityObserver);
+        TypeMesse::observe($activityObserver);
 
         // Monitoring des performances en environnement local uniquement
         if ($this->app->environment('local')) {

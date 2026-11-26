@@ -18,6 +18,7 @@ class PushSubscription extends Model
 
     protected $fillable = [
         'paroisse_id',
+        'user_id',
         'device_id',
         'endpoint',
         'p256dh_key',

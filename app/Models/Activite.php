@@ -42,6 +42,18 @@ class Activite extends Model
         'paroisse.modifiee' => 'Paroisse modifiée',
         'utilisateur.cree' => 'Membre de l’équipe créé',
         'utilisateur.modifie' => 'Membre de l’équipe modifié',
+        'creneau.cree' => 'Créneau créé',
+        'creneau.modifie' => 'Créneau modifié',
+        'creneau.supprime' => 'Créneau supprimé',
+        'indisponibilite.ajoutee' => 'Indisponibilité ajoutée',
+        'indisponibilite.supprimee' => 'Indisponibilité supprimée',
+        'rendezvous.modifie' => 'Rendez-vous modifié',
+        'rendezvous.supprime' => 'Rendez-vous supprimé',
+        'message.cure.modifie' => 'Message au curé traité',
+        'message.cure.supprime' => 'Message au curé supprimé',
+        'type.messe.cree' => 'Type de messe créé',
+        'type.messe.modifie' => 'Type de messe modifié',
+        'type.messe.supprime' => 'Type de messe supprimé',
     ];
 
     public function user(): BelongsTo

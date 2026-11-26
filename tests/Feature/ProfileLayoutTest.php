@@ -65,6 +65,20 @@ class ProfileLayoutTest extends TestCase
     }
 
     #[Test]
+    public function lay_faithful_open_their_account_in_the_public_space(): void
+    {
+        $fidele = User::factory()->fidele()->create();
+
+        $this->actingAs($fidele)
+            ->get('/profile')
+            ->assertRedirect(route('compte.edit'));
+
+        $this->actingAs($fidele)
+            ->get(route('admin.profile.edit'))
+            ->assertRedirect(route('compte.edit'));
+    }
+
+    #[Test]
     public function the_legacy_profile_url_redirects_to_the_role_space(): void
     {
         $admin = User::factory()->admin()->create([

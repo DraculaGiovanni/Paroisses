@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\IntentionMesseCree;
 use App\Http\Requests\Public\StoreIntentionRequest;
 use App\Http\Requests\Public\SuivreIntentionRequest;
 use App\Http\Resources\PublicParoisseResource;
+use App\Jobs\SendNotificationPush;
 use App\Models\IntentionMesse;
 use App\Models\Paroisse;
+use App\Models\TypeMesse;
 use App\Support\HoraireOption;
 use App\Support\IntentionCode;
 use App\Support\PublicFormToken;
@@ -24,7 +27,7 @@ class PublicIntentionController extends Controller
     {
         return Inertia::render('Public/Intentions/Nouvelle', [
             'paroisse' => $this->paroisseData($paroisse),
-            'types' => IntentionMesse::TYPES,
+            'types' => IntentionMesse::TYPES + TypeMesse::optionsPourParoisse($paroisse->id),
             'horaires' => HoraireOption::pourParoisse($paroisse->id),
             'date_min' => Carbon::today('Africa/Porto-Novo')->toDateString(),
             'form_token' => PublicFormToken::issue(),
@@ -42,7 +45,9 @@ class PublicIntentionController extends Controller
         );
 
         try {
-            IntentionMesse::create([
+            // Le fidèle connecté n'a pas de paroisse : on fournit le tenant
+            // explicitement en contournant l'événement de création du trait.
+            $intention = IntentionMesse::withoutEvents(fn () => IntentionMesse::create([
                 'paroisse_id' => $paroisse->id,
                 'code_suivi' => $code,
                 'nom_demandeur' => $data['nom_demandeur'],
@@ -52,7 +57,16 @@ class PublicIntentionController extends Controller
                 'date_souhaitee' => $data['date_souhaitee'] ?? null,
                 'horaire_id' => $data['horaire_id'] ?? null,
                 'statut' => 'recue',
-            ]);
+            ]));
+
+            IntentionMesseCree::dispatch($intention);
+            SendNotificationPush::dispatch(
+                $paroisse->id,
+                'Nouvelle intention de messe',
+                'Une demande vient d’être envoyée.',
+                route('admin.intentions.show', $intention),
+                'intention-'.$intention->id
+            );
         } catch (QueryException $exception) {
             Log::error('Échec de l\'enregistrement d\'une intention de messe.', [
                 'sql_state' => $exception->getCode(),

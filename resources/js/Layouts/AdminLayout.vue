@@ -109,6 +109,7 @@
           </h1>
 
           <div class="flex items-center gap-1">
+            <NotificationBadge />
             <ThemeToggle />
             <button
               type="button"
@@ -236,24 +237,21 @@
       ></div>
     </Transition>
 
-    <Toast />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import Toast from '@/Components/UI/Toast.vue';
 import NavLink from '@/Components/Admin/NavLink.vue';
 import MobileNavLink from '@/Components/Admin/MobileNavLink.vue';
 import IconChurch from '@/Components/Icons/IconChurch.vue';
 import IconLogout from '@/Components/Icons/IconLogout.vue';
 import ThemeToggle from '@/Components/UI/ThemeToggle.vue';
+import NotificationBadge from '@/Components/UI/NotificationBadge.vue';
 import { accentVars } from '@/Composables/accent';
 import { buildAdminNavigation, mobileMoreItems, mobilePrimaryItems } from '@/Composables/adminNavigation';
-import { useFlashMessages } from '@/Composables/useFlashMessages';
 
-useFlashMessages();
 
 const page = usePage();
 const sidebarOpen = ref(false);
@@ -322,6 +320,8 @@ const navItems = computed(() => buildAdminNavigation({
   permissions: page.props.auth?.user?.permissions || [],
   hasParoisse: Boolean(paroisse.value),
   intentionsNouvelles: page.props.menu?.intentions_nouvelles || 0,
+  messagesCureNouveaux: page.props.menu?.messages_cure_nouveaux || 0,
+  rendezVousNouveaux: page.props.menu?.rendezvous_nouveaux || 0,
 }));
 
 const mobileItems = computed(() => mobilePrimaryItems(navItems.value));

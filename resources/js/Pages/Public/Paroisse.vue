@@ -17,6 +17,27 @@
         <span class="min-w-0 flex-1 truncate font-display text-lg text-gray-900 dark:text-white">
           {{ paroisse.nom }}
         </span>
+        <Link
+          :href="route('paroisse.calendrier', paroisse.slug)"
+          class="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-accent hover:bg-accent-soft"
+        >
+          Calendrier
+        </Link>
+        <Link
+          :href="route('paroisse.prieres', paroisse.slug)"
+          class="hidden min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-accent hover:bg-accent-soft sm:inline-flex"
+        >
+          Prières
+        </Link>
+        <a
+          v-if="cure_whatsapp_url"
+          :href="cure_whatsapp_url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-accent px-3 text-xs font-semibold text-white sm:px-4 sm:text-sm"
+        >
+          WhatsApp du curé
+        </a>
         <ThemeToggle />
       </div>
     </header>
@@ -37,8 +58,7 @@
         class="mb-10 inline-flex flex-wrap items-center gap-2 rounded-full border border-cream-300 bg-white px-4 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
       >
         <span
-          class="inline-block h-3 w-3 rounded-full border border-gray-300 dark:border-gray-600"
-          :style="{ backgroundColor: liturgical.color?.hex }"
+          class="liturgical-dot inline-block h-3 w-3 rounded-full border border-gray-300 dark:border-gray-600"
           aria-hidden="true"
         />
         <span class="font-semibold text-gray-900 dark:text-white">{{ liturgical.period?.label }}</span>
@@ -132,6 +152,20 @@
               size="lg"
             >
               Suivre ma demande
+            </Button>
+            <Button
+              :href="route('paroisse.rendezvous.index', paroisse.slug)"
+              variant="secondary"
+              size="lg"
+            >
+              Prendre rendez-vous avec le curé
+            </Button>
+            <Button
+              :href="route('paroisse.message-cure.create', paroisse.slug)"
+              variant="ghost"
+              size="lg"
+            >
+              Écrire au curé
             </Button>
           </div>
         </div>
@@ -234,6 +268,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  cure_whatsapp_url: {
+    type: String,
+    default: null,
+  },
   couleur_principale: {
     type: String,
     default: '#1E40AF',
@@ -288,5 +326,8 @@ function submitAvis() {
 }
 
 const accentColor = computed(() => props.paroisse?.couleur_principale || props.couleur_principale);
-const cssVars = computed(() => accentVars(accentColor.value));
+const cssVars = computed(() => ({
+  ...accentVars(accentColor.value),
+  '--liturgical-color': props.liturgical?.color?.hex ?? 'transparent',
+}));
 </script>

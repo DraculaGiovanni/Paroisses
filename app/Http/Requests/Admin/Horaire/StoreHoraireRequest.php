@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Horaire;
 
 use App\Models\Horaire;
+use App\Models\TypeMesse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,18 @@ class StoreHoraireRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'string', Rule::in(array_keys(Horaire::TYPES))],
+            'type' => [
+                'required',
+                'string',
+                Rule::in(array_merge(
+                    array_keys(Horaire::TYPES),
+                    TypeMesse::forParoisse((int) ($this->user()->paroisse_id ?? 0))
+                        ->where('actif', true)
+                        ->pluck('id')
+                        ->map(fn ($id): string => (string) $id)
+                        ->all()
+                )),
+            ],
             'jour_semaine' => ['required', 'integer', 'between:1,7'],
             'heure' => ['required', 'date_format:H:i'],
             'lieu' => ['nullable', 'string', 'max:255'],

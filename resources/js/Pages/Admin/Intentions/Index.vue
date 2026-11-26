@@ -33,7 +33,24 @@
             />
         </div>
 
-        <div v-if="intentions.data.length > 0" class="grid gap-4 xl:grid-cols-2">
+        <Card class="mb-5">
+            <h2 class="font-display text-xl text-gray-900 dark:text-white">Exporter les demandes</h2>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                La liste est exportée à la suite, une intention après l'autre, avec le nom du demandeur, l'intention, la date et le type de messe.
+            </p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Input v-model="exportFiltres.debut" type="date" label="Période — du" />
+                <Input v-model="exportFiltres.fin" type="date" label="Période — au" />
+                <Select v-model="exportFiltres.type" label="Type de messe" :options="typeOptions" />
+                <Select v-model="exportFiltres.statut" label="Statut" :options="statutOptions" />
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <Button variant="secondary" :href="urlExport('pdf')">Télécharger en PDF</Button>
+                <Button variant="secondary" :href="urlExport('docx')">Télécharger en Word</Button>
+            </div>
+        </Card>
+
+        <div v-if="intentions.data.length > 0" v-auto-animate="{ duration: 300 }" class="grid gap-4 xl:grid-cols-2">
             <Card v-for="intention in intentions.data" :key="intention.id" hover>
                 <div class="p-5 sm:p-6">
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -122,6 +139,7 @@ import EmptyState from '@/Components/UI/EmptyState.vue';
 const props = defineProps({
     intentions: { type: Object, required: true },
     statuts: { type: Array, default: () => [] },
+    types: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({ statut: '', date: '' }) },
     nouvelles: { type: Number, default: 0 },
     aujourdhui: { type: String, default: '' },
@@ -136,6 +154,28 @@ const filters = reactive({
     statut: props.filters?.statut || '',
     date: props.filters?.date || '',
 });
+
+const exportFiltres = reactive({
+    debut: '',
+    fin: '',
+    type: '',
+    statut: '',
+});
+
+const typeOptions = [
+    { value: '', label: 'Tous les types' },
+    ...Object.entries(props.types || {}).map(([value, label]) => ({ value, label })),
+];
+
+function urlExport(format) {
+    return route('admin.intentions.export', {
+        format,
+        debut: exportFiltres.debut || undefined,
+        fin: exportFiltres.fin || undefined,
+        type: exportFiltres.type || undefined,
+        statut: exportFiltres.statut || undefined,
+    });
+}
 
 const VARIANTES = {
     recue: 'info',

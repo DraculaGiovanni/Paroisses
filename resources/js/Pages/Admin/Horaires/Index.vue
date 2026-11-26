@@ -16,7 +16,7 @@
       </template>
     </PageHeader>
     
-    <div v-if="horaires?.length > 0" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div v-if="horaires?.length > 0" v-auto-animate="{ duration: 300 }" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <Card
         v-for="horaire in horaires"
         :key="horaire.id"
@@ -26,7 +26,7 @@
             <div class="flex-1">
               <div class="flex items-center gap-2 mb-1">
                 <h3 class="font-semibold text-gray-900 dark:text-white">
-                  {{ horaire.type }}
+                  {{ typeOptions.find((option) => option.value === horaire.type)?.label || horaire.type }}
                 </h3>
                 <Badge :variant="horaire.actif ? 'success' : 'default'" size="sm">
                   {{ horaire.actif ? 'Actif' : 'Masqué' }}
@@ -105,12 +105,7 @@
         <Select
           v-model="form.type"
           label="Type de célébration"
-          :options="[
-            { value: 'messe', label: 'Messe' },
-            { value: 'confession', label: 'Confession' },
-            { value: 'adoration', label: 'Adoration' },
-            { value: 'autre', label: 'Autre' }
-          ]"
+          :options="typeOptions"
           :error="form.errors.type"
           required
         />
@@ -197,7 +192,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useForm, Head, router } from '@inertiajs/vue3';
 import { useToast } from '@/Composables/useToast';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
@@ -217,7 +212,13 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  types: {
+    type: Object,
+    default: () => ({}),
+  },
 });
+
+const typeOptions = computed(() => Object.entries(props.types).map(([value, label]) => ({ value, label })));
 
 const { success, error } = useToast();
 const showForm = ref(false);

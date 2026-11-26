@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Horaire\StoreHoraireRequest;
 use App\Http\Requests\Admin\Horaire\UpdateHoraireRequest;
 use App\Models\Horaire;
+use App\Models\TypeMesse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -13,13 +14,15 @@ use Inertia\Inertia;
 
 class HoraireController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         Gate::authorize('viewAny', Horaire::class);
 
+        $paroisseId = (int) ($request->user()->paroisse_id ?? 0);
+
         return Inertia::render('Admin/Horaires/Index', [
             'horaires' => Horaire::orderBy('jour_semaine')->orderBy('heure')->get(),
-            'types' => Horaire::TYPES,
+            'types' => Horaire::TYPES + TypeMesse::optionsPourParoisse($paroisseId),
             'jours' => Horaire::JOURS,
         ]);
     }

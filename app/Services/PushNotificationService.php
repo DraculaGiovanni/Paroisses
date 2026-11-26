@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Annonce;
 use App\Models\PushSubscription;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Minishlink\WebPush\Subscription;
@@ -24,19 +25,82 @@ class PushNotificationService
      */
     public function notifyAnnonce(Annonce $annonce): array
     {
+        $annonce->loadMissing('paroisse');
+
+        return $this->envoyer((int) $annonce->paroisse_id, [
+            'title' => Str::limit($annonce->titre, 80, ''),
+            'body' => Str::limit(strip_tags($annonce->contenu), 120, ''),
+            'url' => route('paroisse.annonces.show', [$annonce->paroisse->slug, $annonce->id]),
+            'tag' => 'annonce-'.$annonce->id,
+            'icon' => config('webpush.notification.icon'),
+        ], $annonce->categorie === 'urgence' ? 'high' : 'normal');
+    }
+
+    /**
+     * Notification liée à un rendez-vous (déplacement, créneau indisponible).
+     *
+     * @return array{envoyees: int, expirees: int}
+     */
+    public function notifyRendezVous(
+        int $paroisseId,
+        string $titre,
+        string $message,
+        string $url,
+        string $tag
+    ): array {
+        return $this->envoyer($paroisseId, [
+            'title' => Str::limit($titre, 80, ''),
+            'body' => Str::limit($message, 120, ''),
+            'url' => $url,
+            'tag' => $tag,
+            'icon' => config('webpush.notification.icon'),
+        ]);
+    }
+
+    /**
+     * Notification personnelle : uniquement les appareils où ce fidèle était
+     * connecté au moment de son abonnement. Aucun contenu privé dans la charge.
+     *
+     * @return array{envoyees: int, expirees: int}
+     */
+    public function notifyUser(int $userId, string $titre, string $message, string $url, string $tag): array
+    {
+        $abonnements = PushSubscription::query()->withoutGlobalScope('paroisse')->where('user_id', $userId)->get();
+
+        return $this->envoyerAux($abonnements, [
+            'title' => Str::limit($titre, 80, ''),
+            'body' => Str::limit($message, 120, ''),
+            'url' => $url,
+            'tag' => $tag,
+            'icon' => config('webpush.notification.icon'),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{envoyees: int, expirees: int}
+     */
+    private function envoyer(int $paroisseId, array $payload, string $urgency = 'normal'): array
+    {
+        return $this->envoyerAux(PushSubscription::forParoisse($paroisseId)->get(), $payload, $urgency);
+    }
+
+    /**
+     * @param  Collection<int, PushSubscription>  $abonnements
+     * @param  array<string, mixed>  $payload
+     * @return array{envoyees: int, expirees: int}
+     */
+    private function envoyerAux(Collection $abonnements, array $payload, string $urgency = 'normal'): array
+    {
         $resultat = ['envoyees' => 0, 'expirees' => 0];
 
         if (! $this->isConfigured()) {
             return $resultat;
         }
 
-        $abonnements = PushSubscription::forParoisse($annonce->paroisse_id)->get();
-
         if ($abonnements->isEmpty()) {
             return $resultat;
         }
-
-        $annonce->loadMissing('paroisse');
 
         $webPush = new WebPush([
             'VAPID' => [
@@ -46,16 +110,10 @@ class PushNotificationService
             ],
         ], [
             'TTL' => 86400,
-            'urgency' => $annonce->categorie === 'urgence' ? 'high' : 'normal',
+            'urgency' => $urgency,
         ]);
 
-        $payload = json_encode([
-            'title' => Str::limit($annonce->titre, 80, ''),
-            'body' => Str::limit(strip_tags($annonce->contenu), 120, ''),
-            'url' => route('paroisse.annonces.show', [$annonce->paroisse->slug, $annonce->id]),
-            'tag' => 'annonce-'.$annonce->id,
-            'icon' => config('webpush.notification.icon'),
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $charge = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
         foreach ($abonnements as $abonnement) {
             $webPush->queueNotification(
@@ -64,7 +122,7 @@ class PushNotificationService
                     $abonnement->p256dh_key,
                     $abonnement->auth_token,
                 ),
-                $payload,
+                $charge,
             );
         }
 
@@ -89,7 +147,7 @@ class PushNotificationService
         }
 
         if ($endpointsExpires !== []) {
-            PushSubscription::forParoisse($annonce->paroisse_id)
+            PushSubscription::query()->withoutGlobalScope('paroisse')
                 ->whereIn('endpoint', $endpointsExpires)
                 ->delete();
         }

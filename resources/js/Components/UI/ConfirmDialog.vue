@@ -43,6 +43,7 @@
 <script setup>
 import { computed } from 'vue';
 import Modal from './Modal.vue';
+import { suppressionConfirmee } from '@/alerts';
 import Button from './Button.vue';
 
 const props = defineProps({
@@ -72,7 +73,10 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel']);
 
-const confirm = () => emit('confirm');
+const confirm = () => {
+  suppressionConfirmee();
+  emit('confirm');
+};
 const cancel = () => emit('cancel');
 
 const iconBgClass = computed(() => {

@@ -80,6 +80,19 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is a lay faithful without a parish.
+     */
+    public function fidele(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'fidele',
+            'paroisse_id' => null,
+            'permissions' => [],
+            'telephone' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the user is a super admin.
      */
     public function superAdmin(): static

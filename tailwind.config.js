@@ -16,7 +16,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Inter var', 'Inter', ...defaultTheme.fontFamily.sans],
-                display: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+                display: ['Cormorant Garamond', 'EB Garamond', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
             },
             colors: {
                 // Couleur d'accent propre à la paroisse, pilotée par les

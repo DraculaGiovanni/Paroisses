@@ -17,6 +17,7 @@ const user = usePage().props.auth.user;
 const form = useForm({
     name: user.name,
     email: user.email,
+    whatsapp_cure_url: user.whatsapp_cure_url || '',
 });
 </script>
 
@@ -55,6 +56,17 @@ const form = useForm({
                 :error="form.errors.email"
                 required
                 autocomplete="username"
+            />
+
+            <Input
+                v-if="user.role === 'admin'"
+                id="profile_whatsapp_cure"
+                v-model="form.whatsapp_cure_url"
+                label="Lien WhatsApp du curé"
+                type="url"
+                :error="form.errors.whatsapp_cure_url"
+                placeholder="https://wa.me/2290123456789"
+                hint="Ce lien s'affiche sur la page publique et la page de rendez-vous de votre paroisse."
             />
 
             <div v-if="mustVerifyEmail && user.email_verified_at === null">

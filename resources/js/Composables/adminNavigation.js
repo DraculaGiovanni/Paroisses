@@ -25,12 +25,16 @@ export const ENTREES_MOBILE_PRINCIPALES = ['dashboard', 'annonces', 'intentions'
  * @param {string[]} options.permissions
  * @param {boolean} options.hasParoisse
  * @param {number} options.intentionsNouvelles
+ * @param {number} options.messagesCureNouveaux
+ * @param {number} options.rendezVousNouveaux
  */
 export function buildAdminNavigation({
   role = 'secretariat',
   permissions = [],
   hasParoisse = false,
   intentionsNouvelles = 0,
+  messagesCureNouveaux = 0,
+  rendezVousNouveaux = 0,
 } = {}) {
   const superAdmin = role === 'super_admin';
   const admin = role === 'admin';
@@ -80,11 +84,58 @@ export function buildAdminNavigation({
       scope: 'paroisse',
     },
     {
+      key: 'messages-cure',
+      label: 'Messages au curé',
+      routeName: 'admin.messages-cure.index',
+      pattern: 'admin.messages-cure.*',
+      icon: IconMessageSquareText,
+      scope: 'paroisse',
+      permission: 'messages.lire',
+      badge: messagesCureNouveaux,
+    },
+    {
+      key: 'creneaux',
+      label: 'Créneaux',
+      routeName: 'admin.creneaux.index',
+      pattern: 'admin.creneaux.*',
+      icon: IconClock,
+      scope: 'paroisse',
+      permission: 'rendezvous.gerer',
+    },
+    {
+      key: 'rendezvous',
+      label: 'Rendez-vous',
+      routeName: 'admin.rendezvous.index',
+      pattern: 'admin.rendezvous.*',
+      icon: IconUser,
+      scope: 'paroisse',
+      permission: 'rendezvous.gerer',
+      badge: rendezVousNouveaux,
+    },
+    {
+      key: 'types-messe',
+      label: 'Types de messe',
+      routeName: 'admin.types-messe.index',
+      pattern: 'admin.types-messe.*',
+      icon: IconChurch,
+      scope: 'paroisse',
+      permission: 'types.messe.gerer',
+    },
+    {
       key: 'paroisses',
       label: 'Paroisses',
       routeName: 'super.paroisses.index',
       pattern: 'super.paroisses.*',
       icon: IconChurch,
+      scope: 'plateforme',
+      superOnly: true,
+    },
+    {
+      key: 'contenus',
+      label: 'Contenus',
+      routeName: 'super.contenus.index',
+      pattern: 'super.contenus.*',
+      icon: IconBookOpen,
       scope: 'plateforme',
       superOnly: true,
     },
@@ -97,6 +148,14 @@ export function buildAdminNavigation({
       scope: 'paroisse',
       permission: 'intentions.gerer',
       badge: intentionsNouvelles,
+    },
+    {
+      key: 'calendrier',
+      label: 'Calendrier',
+      routeName: 'admin.calendrier.index',
+      pattern: 'admin.calendrier.*',
+      icon: IconBookOpen,
+      scope: 'paroisse',
     },
     {
       key: 'liturgie',

@@ -97,6 +97,16 @@ const submit = () => {
                     Se connecter
                 </PrimaryButton>
             </div>
+
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+                Pas encore de compte ?
+                <Link
+                    :href="route('register')"
+                    class="font-semibold text-accent underline-offset-4 hover:underline dark:text-spiritual-300"
+                >
+                    Créer un compte fidèle
+                </Link>
+            </p>
         </form>
     </GuestLayout>
 </template>

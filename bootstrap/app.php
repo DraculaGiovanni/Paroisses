@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -52,6 +53,18 @@ return Application::configure(basePath: dirname(__DIR__))
         RateLimiter::for('app.abonnement', function (Request $request): Limit {
             return Limit::perMinutes(10, 10)->by($request->ip());
         });
+
+        RateLimiter::for('inscription.creation', function (Request $request): Limit {
+            return Limit::perHour(5)->by($request->ip());
+        });
+
+        RateLimiter::for('rendezvous.creation', function (Request $request): Limit {
+            return Limit::perHour(5)->by($request->ip());
+        });
+
+        RateLimiter::for('message.cure.creation', function (Request $request): Limit {
+            return Limit::perHour(3)->by($request->ip());
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -60,21 +73,26 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
             if (
-                ! $request->is('p/*/intentions')
+                ! $request->is('register')
+                && ! $request->is('p/*/intentions')
                 && ! $request->is('p/*/intentions/suivi')
                 && ! $request->is('p/*/avis')
                 && ! $request->is('p/*/app/abonnement')
+                && ! $request->is('p/*/rendez-vous')
+                && ! $request->is('p/*/message-cure')
             ) {
                 return null;
             }
 
-            $message = $request->is('p/*/intentions/suivi')
-                ? 'Trop de tentatives de suivi. Veuillez réessayer dans quelques minutes.'
-                : ($request->is('p/*/avis')
-                    ? 'Trop d’avis envoyés. Veuillez réessayer dans une heure.'
-                    : ($request->is('p/*/app/abonnement')
-                        ? 'Trop de tentatives d’abonnement. Veuillez réessayer dans quelques minutes.'
-                        : 'Trop de demandes de messe envoyées. Veuillez réessayer dans une heure.'));
+            $message = match (true) {
+                $request->is('register') => 'Trop de tentatives d’inscription. Veuillez réessayer dans une heure.',
+                $request->is('p/*/intentions/suivi') => 'Trop de tentatives de suivi. Veuillez réessayer dans quelques minutes.',
+                $request->is('p/*/avis') => 'Trop d’avis envoyés. Veuillez réessayer dans une heure.',
+                $request->is('p/*/app/abonnement') => 'Trop de tentatives d’abonnement. Veuillez réessayer dans quelques minutes.',
+                $request->is('p/*/rendez-vous') => 'Trop de demandes de rendez-vous. Veuillez réessayer dans une heure.',
+                $request->is('p/*/message-cure') => 'Trop de messages envoyés. Veuillez réessayer dans une heure.',
+                default => 'Trop de demandes de messe envoyées. Veuillez réessayer dans une heure.',
+            };
 
             if ($request->header('X-Inertia') !== null || ! $request->expectsJson()) {
                 return back()->withErrors(['rate_limit' => $message])->withInput();

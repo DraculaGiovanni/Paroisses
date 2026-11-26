@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { suppressionConfirmee } from '@/alerts';
 
 const isOpen = ref(false);
 const dialogConfig = ref({
@@ -28,6 +29,7 @@ export function useConfirm() {
   };
   
   const handleConfirm = () => {
+    suppressionConfirmee();
     isOpen.value = false;
     if (resolveCallback) {
       resolveCallback(true);

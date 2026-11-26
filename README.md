@@ -362,6 +362,53 @@ mysqldump -u user -p database > backup-$(date +%Y%m%d).sql
 - ✅ Pas d'exposition de données sensibles (API Resources)
 - ✅ Réponses 404 au lieu de 403 (ne pas révéler l'existence de ressources)
 
+## Calendrier liturgique, lectures et contenus
+
+### Générer les données liturgiques (en local uniquement)
+
+Romcal tourne sous Node : il n'est jamais lancé sur le serveur de production.
+
+```bash
+cd tools/romcal
+npm install
+node generate.mjs                        # année en cours + 2 suivantes, contexte civil (1er janv. -> 31 déc.)
+node generate.mjs --years=2027,2028      # années précises
+node generate.mjs --scope=liturgical     # année liturgique (Avent -> dernier samedi)
+```
+
+Les fichiers `database/liturgy/liturgie-AAAA.json` (calendrier « france », locale « fr ») sont versionnés.
+Chaque jour contient : date, temps liturgique, semaine, couleur, rang, célébrations et cycles (A/B/C, pair/impair).
+
+### Importer en local
+
+```bash
+php artisan migrate
+php artisan liturgy:import database/liturgy/liturgie-2026.json database/liturgy/liturgie-2027.json
+```
+
+La commande est idempotente : une date déjà présente est mise à jour, jamais dupliquée.
+
+### Mettre en production sans terminal (InfinityFree)
+
+1. Importez d'abord en local dans une base MySQL (voir ci-dessus).
+2. Dans phpMyAdmin local, exportez les tables `liturgical_days`, `contenus` et `aelf_readings` (structure + données, format SQL).
+3. Dans phpMyAdmin d'InfinityFree, importez ce fichier SQL. Enregistrez aussi les nouvelles lignes de la table `migrations` si vous suivez l'état des migrations en production.
+
+Pour les années suivantes : régénérez le JSON en local, réimportez-le en local, puis réexportez uniquement `liturgical_days`.
+Aucune route d'import n'est exposée : cela évite d'ouvrir un point d'entrée à protéger.
+
+### Lectures du jour (AELF)
+
+Variables optionnelles du `.env` : `AELF_ZONE` (défaut `afrique`, **à valider pour le Bénin auprès d'AELF**),
+`AELF_TTL_MINUTES` (défaut 720), `AELF_TIMEOUT` (défaut 5 s). Un seul appel externe est fait par jour et par zone ;
+le résultat est conservé en base (`aelf_readings`). Si l'API est injoignable, la dernière copie est servie, sinon un message discret s'affiche.
+La source (AELF) est toujours mentionnée et les textes ne sont affichés que sur la page du jour.
+
+### Contenus catholiques
+
+Prières, mystères du chapelet et pages pédagogiques sont dans la table `contenus` (texte de départ : `database/content/catholique.php`)
+et se modifient dans l'espace super admin : `/super/contenus`.
+
 ## Support
 
 Pour toute question ou problème:

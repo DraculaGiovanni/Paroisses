@@ -10,6 +10,8 @@
         --accent-hover: 27 58 157;
         --accent-soft: 240 243 250;
         --on-accent: 255 255 255;
+        /* Couleur liturgique du jour (posée par la page paroisse) */
+        --liturgical-color: #15803D;
     }
     
     /* Police système en fallback (Inter sera chargé via @fontsource plus tard) */
@@ -39,6 +41,12 @@
 }
 
 @layer components {
+    /* Repère de la couleur liturgique : changement lent, sans rebond */
+    .liturgical-dot {
+        background-color: var(--liturgical-color);
+        transition: background-color 600ms ease;
+    }
+
     /* Focus visible pour accessibilité */
     .focus-visible-ring {
         @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spiritual-600 focus-visible:ring-offset-2;

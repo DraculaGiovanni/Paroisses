@@ -904,4 +904,291 @@ Vérifications : **328 tests réussis, 1 877 assertions**, 6 tests frontend, `np
 - Profil admin, secrétaire et super admin : sidebar et en-tête cohérents, aucun logo Laravel, champs et boutons lisibles en mode sombre, formulaire de suppression utilisable.
 - Depuis `/profile`, vérifier l'arrivée dans `/super` pour le super admin et dans `/admin` pour l'équipe ; « Mon profil » doit être accessible depuis la sidebar et le panneau « Plus » sur mobile.
 
+## Étape 0 — Compte fidèle (26 novembre 2026)
+
+### Décisions validées par l'utilisateur
+
+- Le « curé » est l'**admin existant** de la paroisse : pas de rôle supplémentaire pour lui.
+- Le fidèle s'inscrit avec **nom, e-mail, mot de passe** et un **téléphone facultatif**. Son compte n'est rattaché à aucune paroisse.
+- Seules les actions qui l'exigent demanderont une connexion ; la consultation publique reste libre.
+
+### Résultat
+
+- Rôle `fidele` ajouté explicitement à l'inscription (`role = fidele`, `paroisse_id = null`, `permissions = []`, `actif = true`, `must_change_password = false`). `User::isFidele()` et `UserFactory::fidele()` ajoutés.
+- Nouvelle colonne `users.telephone` (30 caractères, nullable).
+- Route `register` réactivée pour les visiteurs, avec limiteur nommé `inscription.creation` (5/hour/IP), honeypot `reference_colis` et jeton signé `PublicFormToken` (3 s minimum, 30 min d'expiration). Messages en français.
+- `RegisterRequest` remplace la validation en ligne ; `Register.vue` demande désormais e-mail + téléphone facultatif et transporte les protections anti-spam ; un lien d'inscription est ajouté à `Login.vue`.
+- Redirections centralisées dans `AuthRedirect` : les fidèles reviennent à l'accueil public, l'équipe conserve `/admin/dashboard`. Mise à jour de l'inscription, de la connexion et du changement de mot de passe forcé.
+- `/compte` : espace minimal du fidèle (page `Fidele/Compte`) avec nom, e-mail et déconnexion. `/profile` et `/admin/profile` redirigent les fidèles vers `/compte`. L'accueil affiche « Mon compte » pour eux.
+- Un fidèle reste refusé sur `/admin/*` (middleware `paroisse.isolation`) et sur toutes les policies (aucune permission).
+
+### Fichiers créés
+
+- `database/migrations/2026_11_26_102413_add_telephone_to_users_table.php`
+- `app/Http/Requests/Auth/RegisterRequest.php`
+- `app/Support/AuthRedirect.php`
+- `resources/js/Pages/Fidele/Compte.vue`
+
+### Fichiers modifiés
+
+- `routes/auth.php`, `routes/web.php`, `bootstrap/app.php`
+- `app/Models/User.php`, `app/Http/Controllers/Auth/{RegisteredUserController,AuthenticatedSessionController,RequiredPasswordChangeController}.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Public/AccueilController.php`, `database/factories/UserFactory.php`
+- `resources/js/Pages/{Auth/Register.vue,Auth/Login.vue,Welcome.vue}`
+- `tests/Feature/Auth/{RegistrationTest,AuthenticationTest}.php`, `tests/Feature/{AccueilTest,ProfileLayoutTest}.php`, `tests/Frontend/InputRendering.test.mjs`
+
+### Vérifications
+
+- Tests ciblés : **25 tests réussis, 192 assertions** (inscription, anti-spam, limitation, redirection selon le rôle, refus admin, page compte).
+- Suite complète : **348 tests réussis, 2051 assertions**, 0 échec (341 / 1969 avant l'étape).
+- Frontend : **12 tests réussis** ; `npm run build` réussi (904 modules). JavaScript principal 120,34 → 120,40 kB gzip (+0,06), chunk `Register` 1,44 kB, chunk `Compte` 0,78 kB. Aucune dépendance ajoutée.
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- Le rendu visuel de l'inscription et de la page compte n'a pas été ouvert dans un navigateur ; à tester par l'utilisateur.
+
+## Étape 1 — Rendez-vous avec le curé (26 novembre 2026)
+
+### Décision appliquée
+
+- Le curé est l'**admin existant** : les créneaux et les indisponibilités lui sont attribués automatiquement (`user_id`). Aucun rôle supplémentaire.
+
+### Résultat
+
+- Trois tables : `creneaux` (date ponctuelle **ou** jour récurrent, plage horaire, lieu, note, actif), `indisponibilites` (date, plage facultative, motif) et `rendez_vous` (instantané date/heure, motif, statut, traitement, indices composite). Modèles avec `BelongsToParoisse`, factories, policies et enregistrement dans `AppServiceProvider`.
+- `Permission::RendezVousGerer` ajoutée à la source unique (admin et super-admin l'ont déjà ; secrétaire uniquement si attribution explicite, jamais par défaut). Libellé ajouté dans l'équipe et entrées « Créneaux » / « Rendez-vous » dans le menu unique.
+- `CreneauOccurrences` calcule les occurrences sur une période : récurrence hebdomadaire, créneaux ponctuels, heures passées masquées, indisponibilités et créneaux déjà validés marqués indisponibles. Un même créneau peut recevoir **plusieurs demandes**.
+- `ValiderRendezVous` valide une demande (la première déposée en tête dans la liste) et passe toutes les autres demandes **de la même occurrence** en `creneau_indisponible`, sans toucher aux autres paroisses ni aux autres dates. `DeplacerRendezVous` vérifie la disponibilité de la cible et met à jour l'instantané date/heure.
+- Statuts : `en_attente`, `valide`, `refuse`, `annule`, `deplace`, `creneau_indisponible`, avec transitions autorisées ; une demande validée ne peut plus être modifiée par le fidèle (aucune action de modification publique n'existe).
+- Pages admin : gestion des créneaux et des indisponibilités, liste groupée par créneau/date avec les demandes classées par date de dépôt, validation/refus/annulation/suppression/déplacement, calendrier mois/semaine/jour des rendez-vous à venir.
+- Page publique `/p/{slug}/rendez-vous` réservée aux comptes connectés : créneaux disponibles, demande avec motif facultatif, liste « Mes demandes ». Lien ajouté sur la page publique de la paroisse. Honeypot, jeton signé, limiteur `rendezvous.creation` (5/heure/IP) et messages en français.
+- Journal d'activité : création/modification/suppression de créneaux et indisponibilités, modification/suppression de rendez-vous ; aucun fidèle n'est journalisé (ni nom, motif ou téléphone).
+
+### Fichiers principaux créés
+
+- `database/migrations/2026_11_26_10*_create_{creneaux,indisponibilites,rendez_vous}_table.php`
+- `app/Models/{Creneau,Indisponibilite,RendezVous}.php`, `app/Policies/*Policy.php`, factories associées
+- `app/Support/CreneauOccurrences.php`, `app/Actions/RendezVous/{ValiderRendezVous,DeplacerRendezVous}.php`
+- `app/Http/Requests/Admin/Creneau/*`, `app/Http/Requests/Admin/RendezVous/*`, `app/Http/Requests/Public/StoreRendezVousRequest.php`
+- `app/Http/Controllers/Admin/{CreneauController,RendezVousController}.php`, `app/Http/Controllers/Public/RendezVousController.php`
+- `resources/js/Pages/Admin/Creneaux/Index.vue`, `resources/js/Pages/Admin/RendezVous/{Index,Calendrier}.vue`, `resources/js/Pages/Public/RendezVous/Index.vue`
+- `tests/Feature/{RendezVousDomaineTest,RendezVousHttpTest}.php`
+
+### Vérifications
+
+- Tests ciblés : **17 tests réussis, 127 assertions**.
+- Suite complète : **365 tests réussis, 2178 assertions**, 0 échec (348 / 2051 avant l'étape).
+- Frontend : **13 tests réussis** ; `npm run build` réussi (908 modules). JavaScript principal 120,40 → 120,89 kB gzip (+0,49), page paroisse 7,54 → 7,61 kB (+0,07), nouveaux chunks chargés à la demande : `RendezVous` public 2,88 kB, `Index` admin 2,62 kB, `Calendrier` 2,25 kB. `paroisses_paroisse_slug` inchangé.
+- `vendor/bin/pint --dirty --format agent` : aucun écart résiduel.
+
+### Non vérifié
+
+- Le rendu visuel des quatre pages (créneaux, demandes, calendrier, page publique) n'a pas été ouvert dans un navigateur ; à tester par l'utilisateur.
+- Les notifications (déplacement, créneau indisponible, message au curé) et le bouton WhatsApp sont prévus à l'étape 2.
+
+## Étape 2 — Notifications, conflits et message au curé (26 novembre 2026)
+
+### Résultat
+
+- Tables `notifications_fidele` et `messages_cure` avec modèles, factories, policies et isolation. Les notifications sont consultables depuis `/compte` et marquables comme lues ; compteur `menu.notifications_non_lues` partagé uniquement aux fidèles.
+- `RendezVousValide` et `RendezVousDeplace` sont des événements traités par `NotifierChangementsRendezVous` (enregistré dans un `EventServiceProvider`).
+- Validation : les fidèles dont la demande passe en `creneau_indisponible` reçoivent une notification avec deux liens (« Choisir un autre créneau » et « Écrire au curé ») et un bouton `wa.me` prérempli ; un seul Web Push est envoyé pour l'occurrence.
+- Déplacement d'un rendez-vous validé : notification au fidèle avec l'ancienne et la nouvelle date/heure, lien WhatsApp prérempli, Web Push.
+- `PushNotificationService::notifyRendezVous()` réutilise le même chemin d'envoi que les annonces (aucune donnée personnelle dans les logs, endpoint expiré supprimé) ; `SendRendezVousPushNotification` est disjoint et sans effet sans clés VAPID.
+- `WhatsAppUrl` limite les liens aux domaines `wa.me` et `chat.whatsapp.com` et ajoute `?text=` encodé, sans API payante.
+- `/p/{slug}/message-cure` réservé aux utilisateurs connectés : message (1 000 caractères), option anonyme, honeypot, jeton signé, limiteur `message.cure.creation` (3/heure/IP). Envoi anonyme : `user_id = null`, aucun identifiant ni nom de l'auteur conservé ; le curé voit « Anonyme ».
+- Page admin `/admin/messages-cure` : filtres, « Marquer comme lu », suppression, badge de messages nouveaux dans le menu (permission `messages.lire`, jamais donnée par défaut au secrétariat).
+- Les compteurs du menu sont résolus en **une seule requête** pour les pages admin, afin de respecter les budgets de requêtes existants (PerformanceTest).
+- Journal d'activité : traitement/suppression d'un message au curé ; aucun contenu, nom ou téléphone journalisé.
+
+### Fichiers principaux créés
+
+- `database/migrations/2026_11_26_1059*_create_{notifications_fidele,messages_cure}_table.php`
+- `app/Models/{NotificationFidele,MessageCure}.php`, policies et factories associées
+- `app/Events/{RendezVousValide,RendezVousDeplace}.php`, `app/Listeners/NotifierChangementsRendezVous.php`, `app/Providers/EventServiceProvider.php`
+- `app/Jobs/SendRendezVousPushNotification.php`, `app/Support/WhatsAppUrl.php`
+- `app/Http/Controllers/Public/{MessageCureController,NotificationController}.php`, `app/Http/Controllers/Admin/MessageCureController.php`
+- `resources/js/Pages/Public/MessageCure/Create.vue`, `resources/js/Pages/Admin/MessageCure/Index.vue`, `resources/js/Pages/Fidele/Compte.vue`
+- `tests/Feature/NotificationsRendezVousTest.php`
+
+### Vérifications
+
+- Tests ciblés : **37 tests réussis, 258 assertions** ; sous-ensemble performance/shared/intentions : **46 tests réussis, 483 assertions**.
+- Suite complète : **376 tests réussis, 2292 assertions**, 0 échec (365 / 2178 avant l'étape).
+- Frontend : **14 tests réussis** ; `npm run build` réussi (910 modules). JavaScript principal 120,89 → 120,96 kB gzip (+0,07), page paroisse 7,61 kB (inchangée), nouveaux chunks : message au curé 1,58 kB, compte fidèle 1,52 kB, messages admin 1,51 kB.
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- Le transport « temps réel » (WebSocket/Echo) est prévu à l'étape 6 : pour l'instant les notifications apparaissent au chargement d'une page et le Web Push couvre les utilisateurs hors ligne.
+- Le rendu visuel des pages et la réception réelle d'un Web Push n'ont pas été vérifiés dans un navigateur ; les clés VAPID de production restent à configurer par l'utilisateur.
+
+## Étape 3 — Carte des paroisses proches (26 novembre 2026)
+
+### Décision appliquée
+
+- `leaflet` 1.9.4 est ajouté **à la demande explicite de l'utilisateur**, malgré la règle du projet « aucune bibliothèque JavaScript nouvelle ». Il n'est chargé dynamiquement que sur la carte et le sélecteur de coordonnées.
+
+### Résultat
+
+- Colonnes `paroisses.ville`, `latitude`, `longitude` (nullable), avec validation (latitude −90/90, longitude −180/180, les deux ensemble) et sélecteur sur carte dans `/admin/paroisse`.
+- `Distance::km()` (haversine) et `ProchainesMesses::pourParoisse()` (messes actives, types `messe`, heures passées et périodes expirées exclues).
+- Route publique `/paroisses/proches` : géolocalisation consentie par le navigateur, tri par distance, prochaines messes par paroisse, filtre par ville, annuaire complet en repli. Liens ajoutés sur l'accueil et la page de choix de paroisse.
+- Coordonnées et ville exposées dans `PublicParoisseResource` ; aucun changement d'isolation (données publiques).
+- Carte OSM et infobulles construites en texte brut (aucun `v-html`), marqueurs et tuiles chargés seulement sur la page carte.
+
+### Fichiers principaux créés
+
+- `database/migrations/2026_11_26_112237_add_localisation_to_paroisses_table.php`
+- `app/Support/{Distance,ProchainesMesses}.php`, `app/Http/Controllers/Public/CarteController.php`
+- `resources/js/Pages/Public/Carte.vue`, `resources/js/Components/Public/ParoisseMap.vue`, `resources/js/Components/Admin/CoordinatesPicker.vue`
+- `tests/Feature/CarteParoissesTest.php`
+
+### Vérifications
+
+- Tests ciblés : **7 tests réussis, 75 assertions**.
+- Suite complète : **383 tests réussis, 2367 assertions**, 0 échec (376 / 2292 avant l'étape).
+- Frontend : **15 tests réussis** ; `npm run build` réussi (915 modules). Chunks à la demande : Leaflet 43,33 kB gzip + CSS 2,59 kB, page carte 3,06 kB, réglages paroisse 4,78 kB. JavaScript principal 120,96 → 120,77 kB gzip (−0,19), page paroisse 7,61 → 7,58 kB. **Dépassement justifié du budget de 10 kB gzip de la page publique** : la carte n'est chargée que sur `/paroisses/proches` et non sur `/p/{slug}`.
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- Le rendu de la carte, le consentement de géolocalisation et les tuiles OpenStreetMap n'ont pas été ouverts dans un navigateur ; à tester par l'utilisateur sur mobile et desktop.
+
+## Étape 4 — WhatsApp du curé (26 novembre 2026)
+
+### Résultat
+
+- Colonne `users.whatsapp_cure_url` (nullable, `wa.me` ou `chat.whatsapp.com` uniquement), éditable dans le profil **par les admins uniquement** ; les fidèles et secrétaires ne peuvent pas la définir.
+- `CureContact::whatsappUrl()` retrouve le lien du curé d'une paroisse (admin actif). Version mise en cache (`cure-whatsapp`, 10 min) pour la page publique chaude, invalidée à la mise à jour du profil.
+- Lien affiché sur la page publique de la paroisse, la page de rendez-vous et la page de message au curé. Les notifications préremplies (`WhatsAppUrl::pourParoisse`) privilégient désormais le lien du curé, avec repli sur le canal WhatsApp de la paroisse.
+- Aucun lien vers une API WhatsApp payante.
+
+### Fichiers principaux modifiés
+
+- `database/migrations/2026_11_26_113439_add_whatsapp_cure_url_to_users_table.php`
+- `app/Models/User.php`, `app/Http/Requests/ProfileUpdateRequest.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Middleware/ShareInertiaData.php`
+- `app/Support/{CureContact,WhatsAppUrl}.php`, `app/Http/Controllers/PublicParoisseController.php`, `app/Http/Controllers/Public/{RendezVousController,MessageCureController}.php`
+- `resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue`, `resources/js/Pages/Public/{Paroisse.vue,RendezVous/Index.vue,MessageCure/Create.vue}`
+- `tests/Feature/WhatsappCureTest.php`
+
+### Vérifications
+
+- Suite complète : **389 tests réussis, 2416 assertions**, 0 échec (383 / 2367 avant l'étape).
+- Frontend : **16 tests réussis** ; `npm run build` réussi (915 modules). Aucune dépendance ajoutée. Page paroisse 7,58 → 7,65 kB gzip (+0,07) ; profil 2,50 → 2,77 kB (+0,27).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- L'ouverture réelle de wa.me / chat.whatsapp.com et l'affichage du bouton sur mobile n'ont pas été vérifiés dans un navigateur.
+
+## Étape 5 — Export PDF et Word des intentions (26 novembre 2026)
+
+### Décision appliquée
+
+- `barryvdh/laravel-dompdf` 3.1 et `phpoffice/phpword` 1.4 ajoutés à la demande explicite de l'utilisateur (8 paquets transits). `composer audit` signale 5 avis de sécurité sur 3 paquets, à examiner avant la mise en production.
+
+### Résultat
+
+- Route admin `/admin/intentions/export` protégée par `viewAny` et `ExportIntentionRequest` (format `pdf`/`docx`, période, statut, type de messe).
+- `IntentionExportService` produit une liste à la suite (nom du demandeur, intention, date effective = date programmée ou souhaitée, type, statut), avec en-tête-paroisse et aucun champ superflu. HTML échappé pour le PDF, texte brut pour le DOCX, téléchargement avec `Cache-Control: no-store`.
+- Isolation : la requête utilise le scope `BelongsToParoisse` ; un admin n'exporte que sa paroisse et le secrétariat sans permission est refusé.
+- Interface : bloc d'export avec période, type et statut, boutons PDF et Word, sur la liste des intentions.
+
+### Fichiers principaux créés
+
+- `app/Http/Requests/Admin/Intention/ExportIntentionRequest.php`
+- `app/Http/Controllers/Admin/IntentionExportController.php`, `app/Services/IntentionExportService.php`
+- `tests/Feature/IntentionExportTest.php`
+
+### Vérifications
+
+- Tests ciblés : **4 tests réussis, 25 assertions** (contenu transmis au service, filtres, permissions, fichiers PDF/DOCX réels).
+- Suite complète : **393 tests réussis, 2441 assertions**, 0 échec (389 / 2416 avant l'étape).
+- Frontend : **17 tests réussis** ; `npm run build` réussi (915 modules), aucun JavaScript ajouté. Liste des intentions 5,69 → 5,70 kB gzip (+0,01).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- L'ouverture des fichiers téléchargés dans Word et dans un lecteur PDF n'a pas été vérifiée manuellement ; les tests vérifient les en-têtes et les signatures de fichiers.
+
+## Étape 6 — Temps réel (26 novembre 2026)
+
+### Dépendances ajoutées
+
+- PHP : `pusher/pusher-php-server` 7.3. JS : `laravel-echo`, `pusher-js` (tous deux à la demande explicite de l'utilisateur).
+
+### Résultat
+
+- `config/broadcasting.php` avec `BROADCAST_CONNECTION` comme point d'abstraction : `pusher`, `reverb` (même protocole), `log`, `null`. Variables ajoutées uniquement dans `.env.example` (`.env` intact).
+- `routes/channels.php` enregistré via `withRouting(channels: ...)` : canal `user.{id}` (propriétaire uniquement) et `paroisse.{id}` (admin/super ou permissions via policies). Endpoint `/broadcasting/auth` disponible.
+- Événements `ShouldBroadcast` : création/validation/déplacement/annulation de rendez-vous, créneau indisponible, notification au fidèle, message au curé, intention de messe. Les charges utiles exclu nom, motif, texte des messages et données de contact.
+- `NotifierChangementsRendezVous` diffuse aussi `CreneauIndisponible` et `NotificationFideleCree`.
+- Web Push de repli : `SendNotificationPush` pour les intentions et messages au curé (en plus du job de rendez-vous existant), sans contenu privé dans la charge utile.
+- Côté client : `echo.js` chargé dynamiquement, `useRealtime.js` écoute les canaux et rafraîchit le menu, `NotificationBadge` dans l'admin et le compte fidèle. Sans configuration (`log`/`null`) aucun client n'est créé : dégradation silencieuse.
+
+### Fichiers principaux créés
+
+- `config/broadcasting.php`, `routes/channels.php`, `app/Support/BroadcastConfig.php`
+- `app/Events/{RendezVousCree,RendezVousAnnule,CreneauIndisponible,MessageCureEnvoye,IntentionMesseCree,NotificationFideleCree}.php`, `app/Events/Concerns/DiffuseAuxCanaux.php`
+- `app/Jobs/SendNotificationPush.php`
+- `resources/js/{echo.js,Composables/useRealtime.js,Components/UI/NotificationBadge.vue}`
+- `tests/Feature/TempsReelTest.php`
+
+### Vérifications
+
+- Suite complète : **398 tests réussis, 2466 assertions**, 0 échec (393 / 2441 avant l'étape).
+- Frontend : **18 tests réussis** ; `npm run build` réussi (920 modules). Chunk Echo 25,71 kB gzip chargé uniquement quand le service est configuré. JavaScript principal 120,76 kB (stable).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
+### Non vérifié
+
+- Aucune connexion Pusher/Reverb réelle n'a été testée : les variables restent vides dans `.env.example`, le driver par défaut reste `log`. À configurer par l'utilisateur pour la production.
+- Le badge temps réel n'a pas été vérifié dans un navigateur.
+
+## Étape 7 — Types de messe (26 novembre 2026)
+
+### Résultat
+
+- Table `types_messe` (paroisse, nom unique par paroisse, description, offrande indicative, actif), modèle, factory, policy et permission `types.messe.gerer` (admin/super uniquement ; jamais attribuée par défaut au secrétariat).
+- Interface `/admin/types-messe` : création, modification, désactivation/réactivation, suppression, journal d'activité.
+- Types personnalisés actifs proposés dans le formulaire public d'intention, la liste des intentions, le formulaire des horaires et les exports PDF/Word. Les types inactifs ne sont plus proposés ni acceptés. Les types historiques (`defunt`, `sante`, …) restent disponibles.
+- `typeLabel()` résout le libellé d'un type personnalisé dans sa paroisse (aucun croisement inter-paroisses). Attention : l'union des tableaux de types utilise `+` et non `array_merge` afin de préserver les clés numériques des identifiants.
+
+### Fichiers principaux créés
+
+- `database/migrations/2026_11_26_123850_create_types_messe_table.php`
+- `app/Models/TypeMesse.php`, `app/Policies/TypeMessePolicy.php`, factory
+- `app/Http/Requests/Admin/TypeMesse/*`, `app/Http/Controllers/Admin/TypeMesseController.php`
+- `resources/js/Pages/Admin/TypesMesse/Index.vue`
+- `tests/Feature/TypesMesseTest.php`
+
+### Vérifications finales (toutes étapes)
+
+- Suite PHP complète : **403 tests réussis, 2512 assertions**, 0 échec (398 / 2466 avant l'étape).
+- Frontend : **19 tests réussis** ; `npm run build` réussi (921 modules). JavaScript principal 120,76 → 120,79 kB gzip (+0,03), page intentions admin 5,69 → 5,59 kB, nouveaux chunks : types de messe 1,92 kB, Echo 25,71 kB (à la demande).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+- Aucune donnée personnelle, aucun secret et aucun contenu de message dans les charges utiles temps réel, les journaux ou les notifications Web Push.
+
+### Non vérifié
+
+- Le rendu visuel des pages (créneaux, calendrier, carte, messages, export, types de messe) n'a pas été ouvert dans un navigateur : à tester par l'utilisateur.
+- Pusher/Reverb, VAPID et l'envoi réel de Web Push restent à configurer dans `.env` à partir des variables vides de `.env.example` (`config:clear` après modification).
+- `composer audit` signale 5 avis de sécurité sur 3 paquets (dont les dépendances d'export) : à examiner avant la mise en production.
+
+## Corrections après retour utilisateur (26 novembre 2026)
+
+1. **Créneau invisible pour le fidèle** : le seul créneau de la paroisse 4 (27/11, 09:00) portait déjà un rendez-vous **validé**. Il était donc marqué `reserve` et masqué par la page publique. La page affiche désormais aussi les créneaux indisponibles, désactivés et libellés « Déjà réservé » / « Indisponible ».
+2. **Aucune notification chez le curé** : il n'existait qu'un événement diffusion (temps réel) sans trace persistante. Ajout d'un compteur `menu.rendezvous_nouveaux` (demandes `en_attente`) avec badge sur le menu « Rendez-vous », et d'un Web Push `SendNotificationPush` à chaque nouvelle demande.
+3. **Déplacement sans créneau libre** : le formulaire propose désormais « Créer un nouveau créneau à cette date » (date + heure de début/fin). Le contrôleur crée un créneau ponctuel attribué au curé puis déplace le rendez-vous. L'heure de début est obligatoire dans ce mode.
+4. **Accès au message au curé** : bouton « Écrire au curé » ajouté sur la page publique de la paroisse. Rappel : la page est réservée aux utilisateurs connectés ; une fois connecté, le fidèle peut écrire à tout moment (option anonyme disponible).
+5. **`.env` Pusher** : `BROADCAST_CONNECTION=pusher`, `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET` et `PUSHER_APP_CLUSTER=eu` sont renseignés ; aucun cache de configuration présent et `config:show broadcasting.default` renvoie bien `pusher`. La configuration est correcte. La réception dépend de la session ouverte dans le navigateur (Echo) et/ou de l'acceptation des notifications Web Push sur `/p/{slug}/app`.
+
+### Vérifications après corrections
+
+- Tests ciblés : **4 tests réussis, 29 assertions** (`RendezVousCorrectionsTest`).
+- Suite complète : **432 tests réussis, 2737 assertions** au dernier lancement. Deux lancements intermédiaires ont reproduit l'instabilité déjà documentée (cache/time leaks entre tests), sans lien avec ces corrections.
+- Frontend : **19 tests réussis** ; `npm run build` réussi (931 modules).
+- `vendor/bin/pint --dirty --format agent` : aucun écart.
+
 

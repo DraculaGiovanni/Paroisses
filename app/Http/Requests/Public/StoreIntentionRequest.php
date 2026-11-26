@@ -4,6 +4,7 @@ namespace App\Http\Requests\Public;
 
 use App\Models\IntentionMesse;
 use App\Models\Paroisse;
+use App\Models\TypeMesse;
 use App\Support\PublicFormToken;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -33,7 +34,16 @@ class StoreIntentionRequest extends FormRequest
         return [
             'nom_demandeur' => ['required', 'string', 'max:100', 'not_regex:/<[^>]*>/'],
             'telephone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9][0-9\s().-]{6,28}[0-9]$/'],
-            'type' => ['required', 'string', Rule::in(array_keys(IntentionMesse::TYPES))],
+            'type' => [
+                'required',
+                'string',
+                Rule::in(array_merge(
+                    array_keys(IntentionMesse::TYPES),
+                    $paroisseId === null
+                        ? []
+                        : TypeMesse::forParoisse($paroisseId)->where('actif', true)->pluck('id')->map(fn ($id): string => (string) $id)->all()
+                )),
+            ],
             'intention' => ['required', 'string', 'max:300', 'not_regex:/<[^>]*>/'],
             'date_souhaitee' => [
                 'nullable',

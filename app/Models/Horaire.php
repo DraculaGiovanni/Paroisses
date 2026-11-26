@@ -116,4 +116,15 @@ class Horaire extends Model
             ->orderBy('heure')
             ->first();
     }
+
+    public function typeLabel(): string
+    {
+        if (array_key_exists($this->type, self::TYPES)) {
+            return self::TYPES[$this->type];
+        }
+
+        $type = TypeMesse::forParoisse($this->paroisse_id)->find($this->type);
+
+        return $type?->nom ?? $this->type;
+    }
 }

@@ -28,6 +28,8 @@ const permissionLabels = {
     'sacrements.gerer': 'Sacrements',
     'liturgie.gerer': 'Liturgie',
     'messages.lire': 'Messages privés',
+    'rendezvous.gerer': 'Rendez-vous',
+    'types.messe.gerer': 'Types de messe',
 };
 
 const roleOptions = [

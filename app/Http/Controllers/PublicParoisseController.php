@@ -6,11 +6,12 @@ use App\Http\Resources\HoraireResource;
 use App\Http\Resources\PublicParoisseResource;
 use App\Models\Annonce;
 use App\Models\Avis;
-use App\Models\CouleurExceptionnelle;
 use App\Models\Horaire;
 use App\Models\Paroisse;
+use App\Services\LiturgicalDayService;
 use App\Support\AnnouncementCategory;
-use App\Support\LiturgicalCalendar;
+use App\Support\CureContact;
+use App\Support\ProchaineMesse;
 use App\Support\PublicFormToken;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ class PublicParoisseController extends Controller
             'liturgical' => $liturgical,
             'avis' => $publicContent['avis'] ?? [],
             'avis_form_token' => PublicFormToken::issue(),
+            'cure_whatsapp_url' => CureContact::cachedWhatsappUrl($paroisse->id)['url'],
         ]);
     }
 
@@ -278,46 +280,11 @@ class PublicParoisseController extends Controller
     }
 
     /**
-     * @return array{period: array{key: string, label: string}, color: array{key: string, label: string, hex: string}}
+     * @return array<string, mixed>
      */
     private function liturgicalForDate(Paroisse $paroisse, Carbon $now): array
     {
-        $exception = CouleurExceptionnelle::forParoisse($paroisse->id)
-            ->whereDate('date', $now->toDateString())
-            ->first();
-
-        $calculated = LiturgicalCalendar::forDate($now);
-        if (! $exception) {
-            return $calculated;
-        }
-
-        $labels = [
-            'violet' => 'Violet',
-            'rose' => 'Rose',
-            'blanc' => 'Blanc',
-            'rouge' => 'Rouge',
-            'vert' => 'Vert',
-            'noir' => 'Noir',
-        ];
-        $hex = [
-            'violet' => '#7C3AED',
-            'rose' => '#F472B6',
-            'blanc' => '#FFFFFF',
-            'rouge' => '#DC2626',
-            'vert' => '#15803D',
-            'noir' => '#111827',
-        ];
-        $calculated['color'] = [
-            'key' => $exception->couleur,
-            'label' => $labels[$exception->couleur] ?? $exception->couleur,
-            'hex' => $hex[$exception->couleur] ?? '#111827',
-        ];
-
-        if ($exception->libelle !== null) {
-            $calculated['period']['label'] = $exception->libelle;
-        }
-
-        return $calculated;
+        return app(LiturgicalDayService::class)->forDate($now, $paroisse->id);
     }
 
     /**
@@ -326,45 +293,6 @@ class PublicParoisseController extends Controller
      */
     private function findNextMass(array $horaires, Carbon $now): ?array
     {
-        $nextMass = null;
-        $nextDayOffset = null;
-        $currentDay = $now->dayOfWeekIso;
-        $currentTime = $now->format('H:i');
-
-        foreach ($horaires as $horaire) {
-            if ($horaire['type'] !== 'messe') {
-                continue;
-            }
-
-            $start = (string) $horaire['heure'];
-            $end = $horaire['heure_fin'] ?? null;
-            $dayOffset = (((int) $horaire['jour_semaine'] - $currentDay + 7) % 7);
-
-            if ($dayOffset === 0 && $end !== null && $start <= $currentTime && $currentTime <= $end) {
-                return [
-                    ...$horaire,
-                    'status' => 'en_cours',
-                    'until' => $end,
-                ];
-            }
-
-            if ($dayOffset === 0 && $start <= $currentTime) {
-                $dayOffset = 7;
-            }
-
-            if (
-                $nextMass === null
-                || $dayOffset < $nextDayOffset
-                || ($dayOffset === $nextDayOffset && $start < $nextMass['heure'])
-            ) {
-                $nextMass = $horaire;
-                $nextDayOffset = $dayOffset;
-            }
-        }
-
-        return $nextMass ? [
-            ...$nextMass,
-            'status' => 'a_venir',
-        ] : null;
+        return ProchaineMesse::trouver($horaires, $now);
     }
 }

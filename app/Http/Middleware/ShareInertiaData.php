@@ -2,12 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\IntentionMesse;
+use App\Models\NotificationFidele;
 use App\Support\AccentColor;
 use App\Support\AccentColors;
+use App\Support\BroadcastConfig;
 use App\Support\Permission;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -24,6 +26,11 @@ class ShareInertiaData
                     'role' => $request->user()->role,
                     'paroisse_id' => $request->user()->paroisse_id,
                     'permissions' => $request->user()->effectivePermissions(),
+                    // Le modèle peut avoir été chargé avec une sélection partielle de colonnes.
+                    'whatsapp_cure_url' => $request->user()->isAdmin()
+                        && array_key_exists('whatsapp_cure_url', $request->user()->getAttributes())
+                            ? $request->user()->whatsapp_cure_url
+                            : null,
                 ] : null,
             ],
             'paroisse' => function () use ($request) {
@@ -43,31 +50,118 @@ class ShareInertiaData
 
                 return null;
             },
+            // Paroisse suivie par le fidèle : thème (couleur d'accent) et en-tête de son espace.
+            'paroisse_suivie' => function () use ($request) {
+                $user = $request->user();
+
+                if ($user === null || ! $user->isFidele() || $user->paroisse_suivie_id === null) {
+                    return null;
+                }
+
+                $paroisse = $user->paroisseSuivie;
+
+                return $paroisse ? [
+                    'nom' => $paroisse->nom,
+                    'slug' => $paroisse->slug,
+                    'logo_url' => $paroisse->logo_path ? Storage::url($paroisse->logo_path) : null,
+                    'couleur_vars' => AccentColor::vars($paroisse->couleur_principale),
+                ] : null;
+            },
             // Une seule source de vérité pour la palette, côté serveur comme côté JS.
             'accent_colors' => fn () => AccentColors::all(),
+            'broadcasting' => fn () => BroadcastConfig::client(),
+            // Pop-ups des nouvelles notifications du fidèle (3 dernières non lues).
+            'notifications_popup' => function () use ($request): array {
+                $user = $request->user();
+
+                if ($user === null || ! $user->isFidele()) {
+                    return [];
+                }
+
+                return NotificationFidele::pourUtilisateur($user->id)
+                    ->nonLues()
+                    ->orderByDesc('id')
+                    ->limit(3)
+                    ->get(['id', 'titre', 'message', 'donnees'])
+                    ->map(fn (NotificationFidele $notification): array => [
+                        'id' => $notification->id,
+                        'titre' => $notification->titre,
+                        'message' => $notification->message,
+                        'url' => $notification->donnees['urls']['message']
+                            ?? $notification->donnees['urls']['rendezvous']
+                            ?? null,
+                    ])
+                    ->all();
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'temporary_password' => fn () => $request->session()->get('temporary_password'),
             ],
-            'menu' => [
-                'intentions_nouvelles' => function () use ($request): int {
-                    $user = $request->user();
+            // Un seul closure et une seule requête pour les compteurs du menu :
+            // les pages admin restent sous leur budget de requêtes.
+            'menu' => function () use ($request): array {
+                $user = $request->user();
 
-                    if ($user === null || $user->paroisse_id === null) {
-                        return 0;
-                    }
+                $intentionsNouvelles = 0;
+                $messagesCureNouveaux = 0;
+                $rendezVousNouveaux = 0;
+                $notificationsNonLues = 0;
+
+                if ($user !== null && $user->paroisse_id !== null) {
+                    $compteurs = DB::query()
+                        ->from('users')
+                        ->where('users.id', $user->id)
+                        ->selectSub(
+                            fn ($query) => $query->from('intentions_messe')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'recue')
+                                ->selectRaw('count(*)'),
+                            'intentions_nouvelles'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('messages_cure')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'nouveau')
+                                ->selectRaw('count(*)'),
+                            'messages_cure_nouveaux'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('rendez_vous')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'en_attente')
+                                ->selectRaw('count(*)'),
+                            'rendezvous_nouveaux'
+                        )
+                        ->first();
 
                     if (! $user->isAdmin() && ! $user->hasPermission(Permission::IntentionsGerer)) {
-                        return 0;
+                        $intentionsNouvelles = 0;
+                    } else {
+                        $intentionsNouvelles = (int) ($compteurs->intentions_nouvelles ?? 0);
                     }
 
-                    return IntentionMesse::query()
-                        ->where('paroisse_id', $user->paroisse_id)
-                        ->where('statut', 'recue')
-                        ->count();
-                },
-            ],
+                    if ($user->hasPermission(Permission::MessagesLire)) {
+                        $messagesCureNouveaux = (int) ($compteurs->messages_cure_nouveaux ?? 0);
+                    }
+
+                    if ($user->isAdmin() || $user->hasPermission(Permission::RendezVousGerer)) {
+                        $rendezVousNouveaux = (int) ($compteurs->rendezvous_nouveaux ?? 0);
+                    }
+                }
+
+                // Les fidèles n'ont pas de paroisse : leurs notifications sont comptées par utilisateur.
+                if ($user !== null && $user->isFidele()) {
+                    $notificationsNonLues = NotificationFidele::pourUtilisateur($user->id)->nonLues()->count();
+                }
+
+                return [
+                    'intentions_nouvelles' => $intentionsNouvelles,
+                    'messages_cure_nouveaux' => $messagesCureNouveaux,
+                    'rendezvous_nouveaux' => $rendezVousNouveaux,
+                    'notifications_non_lues' => $notificationsNonLues,
+                ];
+            },
         ]);
 
         return $next($request);

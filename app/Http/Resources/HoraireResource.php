@@ -18,7 +18,7 @@ class HoraireResource extends JsonResource
         return [
             'id' => $this->id,
             'type' => $this->type,
-            'type_label' => Horaire::TYPES[$this->type] ?? $this->type,
+            'type_label' => $this->typeLabel(),
             'jour_semaine' => $this->jour_semaine,
             'jour_label' => Horaire::JOURS[$this->jour_semaine] ?? '',
             'heure' => $this->heure ? $this->heure->format('H:i') : null,

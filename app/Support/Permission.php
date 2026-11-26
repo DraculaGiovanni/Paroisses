@@ -11,6 +11,8 @@ enum Permission: string
     case SacrementsGerer = 'sacrements.gerer';
     case LiturgieGerer = 'liturgie.gerer';
     case MessagesLire = 'messages.lire';
+    case RendezVousGerer = 'rendezvous.gerer';
+    case TypesMesseGerer = 'types.messe.gerer';
 
     /**
      * @return list<string>

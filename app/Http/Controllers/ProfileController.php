@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +38,14 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $data = $request->validated();
+
+        // Seul le curé (admin de la paroisse) peut renseigner son lien WhatsApp.
+        if (! $request->user()->isAdmin()) {
+            unset($data['whatsapp_cure_url']);
+        }
+
+        $request->user()->fill($data);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -45,7 +53,12 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return Redirect::route($this->profileRouteName($request));
+        // Le lien WhatsApp du curé est affiché sur la page publique : on invalide sa copie en cache.
+        if ($request->user()->isAdmin() && $request->user()->paroisse_id !== null) {
+            Cache::forget('paroisse:'.$request->user()->paroisse_id.':cure-whatsapp');
+        }
+
+        return Redirect::route($this->profileRouteName($request))->with('success', 'Votre profil a été mis à jour.');
     }
 
     /**
@@ -53,9 +66,11 @@ class ProfileController extends Controller
      */
     private function profileRouteName(Request $request): string
     {
-        return $request->user()->role === 'super_admin'
-            ? 'super.profile.edit'
-            : 'admin.profile.edit';
+        return match ($request->user()->role) {
+            'super_admin' => 'super.profile.edit',
+            'fidele' => 'compte.edit',
+            default => 'admin.profile.edit',
+        };
     }
 
     /**

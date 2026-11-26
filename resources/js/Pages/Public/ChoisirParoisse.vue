@@ -27,6 +27,12 @@
           Sélectionnez la paroisse que vous fréquentez. Vous serez ramené ici automatiquement
           à chaque visite, sans avoir besoin de créer un compte.
         </p>
+        <Link
+          :href="route('paroisses.proches')"
+          class="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Chercher une paroisse proche sur la carte
+        </Link>
       </header>
 
       <div v-if="paroisses.length" class="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

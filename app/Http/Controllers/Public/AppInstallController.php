@@ -100,15 +100,18 @@ class AppInstallController extends Controller
             ->where('device_id', $data['device_id'])
             ->delete();
 
-        PushSubscription::updateOrCreate(
+        // La paroisse vient de l'URL, pas de l'utilisateur : un fidèle connecté
+        // (sans paroisse) ou le membre d'une autre paroisse peut s'abonner.
+        PushSubscription::withoutEvents(fn () => PushSubscription::updateOrCreate(
             ['endpoint' => $data['endpoint']],
             [
                 'paroisse_id' => $paroisse->id,
+                'user_id' => $request->user()?->id,
                 'device_id' => $data['device_id'],
                 'p256dh_key' => $data['p256dh'],
                 'auth_token' => $data['auth'],
             ]
-        );
+        ));
 
         return response()->json(['ok' => true]);
     }

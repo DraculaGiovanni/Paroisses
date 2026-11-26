@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Intention\TransitionIntentionRequest;
 use App\Models\Horaire;
 use App\Models\IntentionMesse;
+use App\Models\TypeMesse;
 use App\Support\HoraireOption;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,7 @@ class IntentionController extends Controller
                 ->withQueryString()
                 ->through(fn (IntentionMesse $intention): array => $this->resume($intention)),
             'statuts' => $this->statuts(),
+            'types' => IntentionMesse::TYPES + TypeMesse::optionsPourParoisse((int) ($request->user()->paroisse_id ?? 0)),
             'filters' => ['statut' => $statut, 'date' => $date],
             'nouvelles' => IntentionMesse::query()->where('statut', 'recue')->count(),
             'aujourdhui' => Carbon::today('Africa/Porto-Novo')->toDateString(),
@@ -59,7 +61,7 @@ class IntentionController extends Controller
                 'nom_demandeur' => $intention->nom_demandeur,
                 'telephone' => $intention->telephone,
                 'type' => $intention->type,
-                'type_label' => IntentionMesse::TYPES[$intention->type] ?? $intention->type,
+                'type_label' => $intention->typeLabel(),
                 'intention' => $intention->intention,
                 'date_souhaitee' => $intention->date_souhaitee?->toDateString(),
                 'horaire_souhaite' => $this->horaireLabel($intention->horaire),
@@ -146,7 +148,7 @@ class IntentionController extends Controller
                         'id' => $intention->id,
                         'code_suivi' => $intention->code_suivi,
                         'nom_demandeur' => $intention->nom_demandeur,
-                        'type_label' => IntentionMesse::TYPES[$intention->type] ?? $intention->type,
+                        'type_label' => $intention->typeLabel(),
                         'intention' => $intention->intention,
                     ])->values()->all(),
                 ];
@@ -170,7 +172,7 @@ class IntentionController extends Controller
             'code_suivi' => $intention->code_suivi,
             'nom_demandeur' => $intention->nom_demandeur,
             'telephone' => $intention->telephone,
-            'type_label' => IntentionMesse::TYPES[$intention->type] ?? $intention->type,
+            'type_label' => $intention->typeLabel(),
             'date_souhaitee' => $intention->date_souhaitee?->toDateString(),
             'statut' => $intention->statut,
             'statut_label' => IntentionMesse::STATUTS[$intention->statut] ?? $intention->statut,

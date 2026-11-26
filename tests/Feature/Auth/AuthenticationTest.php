@@ -30,6 +30,18 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('admin.dashboard', absolute: false));
     }
 
+    public function test_lay_faithful_is_redirected_to_the_public_home_after_login(): void
+    {
+        $fidele = User::factory()->fidele()->create();
+
+        $this->post('/login', [
+            'email' => $fidele->email,
+            'password' => 'password',
+        ])->assertRedirect(route('welcome', absolute: false));
+
+        $this->assertAuthenticatedAs($fidele);
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

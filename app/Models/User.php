@@ -15,8 +15,11 @@ use Illuminate\Notifications\Notifiable;
 #[Fillable([
     'name',
     'email',
+    'telephone',
     'password',
     'paroisse_id',
+    'paroisse_suivie_id',
+    'whatsapp_cure_url',
     'role',
     'actif',
     'must_change_password',
@@ -51,6 +54,11 @@ class User extends Authenticatable
         return $this->belongsTo(Paroisse::class);
     }
 
+    public function paroisseSuivie(): BelongsTo
+    {
+        return $this->belongsTo(Paroisse::class, 'paroisse_suivie_id');
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';
@@ -59,6 +67,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isFidele(): bool
+    {
+        return $this->role === 'fidele';
     }
 
     public function hasPermission(Permission|string $permission): bool

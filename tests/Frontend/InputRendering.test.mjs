@@ -104,12 +104,25 @@ test('Phase 1 and Phase 2 pages compile as Vue single-file components', () => {
     '../../resources/js/Pages/Admin/Annonces/Form.vue',
     '../../resources/js/Pages/Admin/Horaires/Index.vue',
     '../../resources/js/Pages/Admin/Liturgie/Index.vue',
+    '../../resources/js/Pages/Admin/Creneaux/Index.vue',
+    '../../resources/js/Pages/Admin/RendezVous/Index.vue',
+    '../../resources/js/Pages/Admin/RendezVous/Calendrier.vue',
+    '../../resources/js/Pages/Public/RendezVous/Index.vue',
+    '../../resources/js/Pages/Public/Carte.vue',
+    '../../resources/js/Components/Public/ParoisseMap.vue',
+    '../../resources/js/Components/Admin/CoordinatesPicker.vue',
+    '../../resources/js/Components/UI/NotificationBadge.vue',
+    '../../resources/js/Pages/Admin/TypesMesse/Index.vue',
+    '../../resources/js/Pages/Public/MessageCure/Create.vue',
+    '../../resources/js/Pages/Admin/MessageCure/Index.vue',
     '../../resources/js/Pages/Admin/Intentions/Index.vue',
     '../../resources/js/Pages/Admin/Intentions/Show.vue',
     '../../resources/js/Pages/Admin/Intentions/Feuille.vue',
     '../../resources/js/Components/UI/ThemeToggle.vue',
     '../../resources/js/Components/Public/AuthImageCarousel.vue',
     '../../resources/js/Pages/Welcome.vue',
+    '../../resources/js/Pages/Auth/Register.vue',
+    '../../resources/js/Pages/Fidele/Compte.vue',
     '../../resources/js/Pages/Public/ChoisirParoisse.vue',
     '../../resources/js/Pages/Public/Paroisse.vue',
     '../../resources/js/Pages/Public/AppInstall.vue',
@@ -169,6 +182,161 @@ test('Phase 2 public intention forms keep the anti-spam protections and plain te
     1,
     'La confirmation ne doit afficher le code qu’une seule fois',
   );
+});
+
+test('Registration form keeps anti-spam protections and asks for email and optional phone', () => {
+  const path = fileURLToPath(new URL('../../resources/js/Pages/Auth/Register.vue', import.meta.url));
+  const source = readFileSync(path, 'utf8');
+
+  assert.ok(source.includes('reference_colis'), 'Le formulaire doit contenir le honeypot reference_colis');
+  assert.ok(source.includes('tabindex="-1"'), 'Le honeypot doit être hors du parcours clavier');
+  assert.ok(source.includes('autocomplete="off"'), 'Le honeypot doit désactiver l’autocomplétion');
+  assert.ok(source.includes('aria-hidden="true"'), 'Le honeypot doit être masqué aux lecteurs d’écran');
+  assert.ok(source.includes('form_token'), 'Le formulaire doit transporter le jeton signé');
+  assert.ok(source.includes('type="email"'), 'L’adresse e-mail est l’identifiant');
+  assert.ok(source.includes('type="tel"'), 'Le téléphone reste facultatif');
+  assert.ok(source.includes('minlength="12"'), 'Le mot de passe doit rester long');
+  assert.ok(!source.includes('v-html'), 'Le formulaire ne doit jamais utiliser v-html');
+
+  const loginPath = fileURLToPath(new URL('../../resources/js/Pages/Auth/Login.vue', import.meta.url));
+  const login = readFileSync(loginPath, 'utf8');
+  assert.ok(login.includes("route('register')"), 'La connexion doit proposer la création de compte fidèle');
+});
+
+test('Booking pages keep the parish isolation, honeypot and plain-text rendering', () => {
+  const publicPath = fileURLToPath(new URL('../../resources/js/Pages/Public/RendezVous/Index.vue', import.meta.url));
+  const publicSource = readFileSync(publicPath, 'utf8');
+
+  assert.ok(publicSource.includes('reference_colis'), 'Le formulaire public doit contenir le honeypot');
+  assert.ok(publicSource.includes('tabindex="-1"'), 'Le honeypot doit être hors du parcours clavier');
+  assert.ok(publicSource.includes('autocomplete="off"'), 'Le honeypot doit désactiver l’autocomplétion');
+  assert.ok(publicSource.includes('form_token'), 'Le jeton signé doit être transmis');
+  assert.ok(publicSource.includes("route('paroisse.rendezvous.store', props.paroisse.slug)"), 'La demande doit cibler la paroisse affichée');
+  assert.ok(publicSource.includes('{{'), 'Les données doivent être rendues en texte brut');
+  assert.ok(!publicSource.includes('v-html'), 'Aucune page de rendez-vous ne doit utiliser v-html');
+  assert.ok(publicSource.includes('Déjà réservé'), 'Un créneau réservé doit rester visible avec un libellé explicite');
+  assert.ok(publicSource.includes(':disabled="!occurrence.disponible"'), 'Un créneau indisponible ne doit pas être sélectionnable');
+
+  const calendrierSource = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/RendezVous/Calendrier.vue', import.meta.url)), 'utf8');
+
+  assert.ok(calendrierSource.includes('nouveau_creneau'), 'Le calendrier doit pouvoir créer un créneau lors du déplacement');
+  assert.ok(calendrierSource.includes('Créer un nouveau créneau à cette date'), 'L’option de création doit être explicite');
+
+  const adminSource = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/RendezVous/Index.vue', import.meta.url)), 'utf8');
+  assert.ok(adminSource.includes("route('admin.rendezvous.valider'"), 'La validation doit utiliser la route admin');
+  assert.ok(adminSource.includes("route('admin.rendezvous.deplacer'"), 'Le déplacement doit utiliser la route admin');
+  assert.ok(adminSource.includes('{{ demande.motif }}'), 'Le motif doit rester du texte brut');
+  assert.ok(adminSource.includes('nouveau_creneau'), 'La liste doit pouvoir créer un créneau lors du déplacement');
+
+  const navigation = readFileSync(fileURLToPath(new URL('../../resources/js/Composables/adminNavigation.js', import.meta.url)), 'utf8');
+  assert.ok(navigation.includes("permission: 'rendezvous.gerer'"), 'Les menus doivent être protégés par la permission dédiée');
+});
+
+test('Message to the cure and faithful notifications keep anonymity and plain text', () => {
+  const messagePath = fileURLToPath(new URL('../../resources/js/Pages/Public/MessageCure/Create.vue', import.meta.url));
+  const message = readFileSync(messagePath, 'utf8');
+
+  assert.ok(message.includes('route(\'paroisse.message-cure.store\', props.paroisse.slug)'), 'Le message doit cibler la paroisse affichée');
+  assert.ok(message.includes('anonyme'), 'L’option d’envoi anonyme doit être proposée');
+  assert.ok(message.includes('reference_colis'), 'Le honeypot doit être présent');
+  assert.ok(message.includes('tabindex="-1"'), 'Le honeypot doit être hors du parcours clavier');
+  assert.ok(message.includes('form_token'), 'Le jeton signé doit être transmis');
+  assert.ok(!message.includes('v-html'), 'Le message ne doit jamais utiliser v-html');
+
+  const adminPath = fileURLToPath(new URL('../../resources/js/Pages/Admin/MessageCure/Index.vue', import.meta.url));
+  const admin = readFileSync(adminPath, 'utf8');
+  assert.ok(admin.includes('{{ message.auteur }}'), 'L’auteur affiché est fourni par le serveur, qui anonymise les messages anonymes');
+  assert.ok(admin.includes('{{ message.message }}'), 'Le message doit être rendu en texte brut');
+
+  const paroissePath = fileURLToPath(new URL('../../resources/js/Pages/Public/Paroisse.vue', import.meta.url));
+  const paroisse = readFileSync(paroissePath, 'utf8');
+  assert.ok(paroisse.includes("route('paroisse.message-cure.create'"), 'La page publique doit proposer l’accès au message au curé');
+
+  const comptePath = fileURLToPath(new URL('../../resources/js/Pages/Fidele/Compte.vue', import.meta.url));
+  const compte = readFileSync(comptePath, 'utf8');
+  assert.ok(compte.includes('Prévenir sur WhatsApp'), 'Le bouton WhatsApp doit être proposé après un déplacement');
+  assert.ok(compte.includes('NotificationBadge'), 'Le compte doit afficher le badge de notifications non lues');
+  assert.ok(!compte.includes('v-html'), 'Les notifications ne doivent jamais utiliser v-html');
+});
+
+test('Nearby parishes map asks for consent, uses OpenStreetMap and keeps an annuary fallback', () => {
+  const pagePath = fileURLToPath(new URL('../../resources/js/Pages/Public/Carte.vue', import.meta.url));
+  const page = readFileSync(pagePath, 'utf8');
+
+  assert.ok(page.includes('navigator.geolocation.getCurrentPosition'), 'La géolocalisation doit être demandée via le navigateur');
+  assert.ok(page.includes('paroisses.proches'), 'La position doit être envoyée à la page des paroisses proches');
+  assert.ok(page.includes('Localisation refusée'), 'Un message de repli doit être affiché si la localisation est refusée');
+  assert.ok(page.includes('Annuaire complet'), 'L’annuaire doit rester accessible sans géolocalisation');
+  assert.ok(page.includes('{{ paroisse.nom }}'), 'Les noms doivent être rendus en texte brut');
+  assert.ok(!page.includes('v-html'), 'La carte ne doit jamais utiliser v-html');
+
+  const mapPath = fileURLToPath(new URL('../../resources/js/Components/Public/ParoisseMap.vue', import.meta.url));
+  const map = readFileSync(mapPath, 'utf8');
+  assert.ok(map.includes("await import('leaflet')"), 'Leaflet doit être chargé à la demande');
+  assert.ok(map.includes('tile.openstreetmap.org'), 'La carte doit utiliser OpenStreetMap');
+  assert.ok(map.includes('textContent'), 'Les infobulles doivent être construites en texte brut');
+
+  const pickerPath = fileURLToPath(new URL('../../resources/js/Components/Admin/CoordinatesPicker.vue', import.meta.url));
+  const picker = readFileSync(pickerPath, 'utf8');
+  assert.ok(picker.includes("update:latitude"), 'Le sélecteur doit remettre à jour les coordonnées');
+  assert.ok(picker.includes("await import('leaflet')"), 'Le sélecteur admin doit charger Leaflet à la demande');
+});
+
+test('Cure WhatsApp link is editable by the admin and shown on public booking pages', () => {
+  const profilePath = fileURLToPath(new URL('../../resources/js/Pages/Profile/Partials/UpdateProfileInformationForm.vue', import.meta.url));
+  const profile = readFileSync(profilePath, 'utf8');
+  assert.ok(profile.includes("user.role === 'admin'"), 'Seul le curé/admin doit voir le champ WhatsApp');
+  assert.ok(profile.includes('whatsapp_cure_url'), 'Le champ du lien WhatsApp du curé doit être présent');
+
+  for (const page of ['Public/Paroisse.vue', 'Public/RendezVous/Index.vue', 'Public/MessageCure/Create.vue']) {
+    const source = readFileSync(fileURLToPath(new URL(`../../resources/js/Pages/${page}`, import.meta.url)), 'utf8');
+    assert.ok(source.includes('cure_whatsapp_url'), `${page} doit recevoir le lien du curé`);
+    assert.ok(source.includes('target="_blank"'), `${page} doit ouvrir WhatsApp dans un nouvel onglet`);
+    assert.ok(source.includes('rel="noopener noreferrer"'), `${page} doit sécuriser l’ouverture du lien`);
+  }
+
+  const helper = readFileSync(fileURLToPath(new URL('../../resources/js/Components/Public/ParoisseMap.vue', import.meta.url)), 'utf8');
+  assert.ok(!helper.includes('v-html'), 'Aucun composant de carte ne doit utiliser v-html');
+});
+
+test('Intention export offers PDF and DOCX with period, status and type filters', () => {
+  const source = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/Intentions/Index.vue', import.meta.url)), 'utf8');
+
+  assert.ok(source.includes("route('admin.intentions.export'"), 'Les exports doivent utiliser la route admin protégée');
+  assert.ok(source.includes("urlExport('pdf')"), 'Le bouton PDF doit être présent');
+  assert.ok(source.includes("urlExport('docx')"), 'Le bouton Word doit être présent');
+  assert.ok(source.includes('exportFiltres.debut') && source.includes('exportFiltres.fin'), 'La période doit être filtrable');
+  assert.ok(source.includes('exportFiltres.statut') && source.includes('exportFiltres.type'), 'Le statut et le type doivent être filtrables');
+});
+
+test('Realtime client is lazy, scoped to private channels and degrades gracefully', () => {
+  const echo = readFileSync(fileURLToPath(new URL('../../resources/js/echo.js', import.meta.url)), 'utf8');
+  assert.ok(echo.includes("broadcaster: 'pusher'"), 'Echo doit utiliser le protocole Pusher/Reverb');
+  assert.ok(!echo.includes('secret'), 'Aucun secret ne doit être embarqué côté client');
+
+  const composable = readFileSync(fileURLToPath(new URL('../../resources/js/Composables/useRealtime.js', import.meta.url)), 'utf8');
+  assert.ok(composable.includes("await import('@/echo')"), 'Echo doit être chargé à la demande');
+  assert.ok(composable.includes('user.${utilisateur.id}'), 'Le canal utilisateur doit être privé et personnel');
+  assert.ok(composable.includes('paroisse.${utilisateur.paroisse_id}'), 'Le canal paroisse doit être limité à la paroisse');
+  assert.ok(composable.includes('router.reload'), 'Les notifications doivent être rafraîchies après un événement');
+  assert.ok(composable.includes('catch'), 'Un service indisponible ne doit pas casser la page');
+
+  const badge = readFileSync(fileURLToPath(new URL('../../resources/js/Components/UI/NotificationBadge.vue', import.meta.url)), 'utf8');
+  assert.ok(badge.includes('nonLues'), 'Le badge doit afficher le nombre de notifications non lues');
+});
+
+test('Custom mass types are managed by the parish and reused in forms and exports', () => {
+  const admin = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/TypesMesse/Index.vue', import.meta.url)), 'utf8');
+  assert.ok(admin.includes("route('admin.types-messe.store')"), 'La création doit utiliser la route admin');
+  assert.ok(admin.includes('offrande'), 'L’offrande indicative doit être saisissable');
+  assert.ok(admin.includes('Désactiver'), 'La désactivation doit être possible');
+
+  const intention = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/Intentions/Index.vue', import.meta.url)), 'utf8');
+  assert.ok(intention.includes('props.types'), 'Le filtre d’export doit inclure les types de la paroisse');
+  assert.ok(intention.includes("route('admin.intentions.export'"), 'L’export doit être accessible');
+
+  const horaires = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Admin/Horaires/Index.vue', import.meta.url)), 'utf8');
+  assert.ok(horaires.includes('typeOptions'), 'Les horaires doivent proposer les types de la paroisse');
 });
 
 test('App install page renders plain text, stores the parish locally and loads PWA code on demand', () => {

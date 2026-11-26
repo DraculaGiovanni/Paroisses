@@ -12,9 +12,17 @@ class Paroisse extends Model
     use HasFactory;
 
     protected $fillable = [
-        'nom', 'slug', 'diocese', 'adresse', 'telephone',
+        'nom', 'slug', 'diocese', 'ville', 'adresse', 'latitude', 'longitude', 'telephone',
         'email', 'whatsapp_channel_url', 'logo_path', 'banniere_path', 'couleur_principale',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
 
     public function getRouteKeyName(): string
     {

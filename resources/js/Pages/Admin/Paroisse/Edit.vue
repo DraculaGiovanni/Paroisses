@@ -101,6 +101,45 @@
             placeholder="https://chat.whatsapp.com/…"
             hint="Ce lien s'affichera sur la page publique de la paroisse."
           />
+
+          <Input
+            v-model="form.ville"
+            label="Ville"
+            :error="form.errors.ville"
+            placeholder="Ex : Cotonou"
+          />
+
+          <div class="grid gap-5 sm:grid-cols-2">
+            <Input
+              v-model="form.latitude"
+              type="number"
+              step="0.00000001"
+              label="Latitude"
+              :error="form.errors.latitude"
+              placeholder="6.367"
+            />
+            <Input
+              v-model="form.longitude"
+              type="number"
+              step="0.00000001"
+              label="Longitude"
+              :error="form.errors.longitude"
+              placeholder="2.441"
+            />
+          </div>
+
+          <div>
+            <p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Placer la paroisse sur la carte</p>
+            <CoordinatesPicker
+              :latitude="form.latitude"
+              :longitude="form.longitude"
+              @update:latitude="form.latitude = $event"
+              @update:longitude="form.longitude = $event"
+            />
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+              Cliquez sur la carte ou déplacez le repère pour remplir les coordonnées. La carte est chargée à la demande.
+            </p>
+          </div>
         </div>
       </Card>
 
@@ -309,6 +348,7 @@ import Input from '@/Components/UI/Input.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
 import Button from '@/Components/UI/Button.vue';
 import IconChurch from '@/Components/Icons/IconChurch.vue';
+import CoordinatesPicker from '@/Components/Admin/CoordinatesPicker.vue';
 import { accentVars, meetsMinimumContrast } from '@/Composables/accent';
 
 const props = defineProps({
@@ -326,6 +366,9 @@ const props = defineProps({
 const form = useForm({
   nom: props.paroisse.nom,
   diocese: props.paroisse.diocese || '',
+  ville: props.paroisse.ville || '',
+  latitude: props.paroisse.latitude ?? '',
+  longitude: props.paroisse.longitude ?? '',
   adresse: props.paroisse.adresse || '',
   telephone: props.paroisse.telephone || '',
   email: props.paroisse.email || '',

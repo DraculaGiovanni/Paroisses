@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdateRequiredPasswordRequest;
+use App\Support\AuthRedirect;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,6 +25,6 @@ class RequiredPasswordChangeController extends Controller
             'must_change_password' => false,
         ])->save();
 
-        return redirect()->route('admin.dashboard')->with('success', 'Mot de passe modifié.');
+        return redirect(AuthRedirect::destination($request->user()))->with('success', 'Mot de passe modifié.');
     }
 }

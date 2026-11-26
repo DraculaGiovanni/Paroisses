@@ -20,6 +20,7 @@ class AccueilController extends Controller
         $user = auth()->user();
         $accesEquipe = match (true) {
             $user === null => 'connexion',
+            $user->isFidele() => 'fidele',
             $user->isAdmin() || $user->isSuperAdmin() => 'administration',
             default => 'equipe',
         };

@@ -97,4 +97,15 @@ class IntentionMesse extends Model
     {
         return in_array($statut, $this->transitionsDisponibles(), true);
     }
+
+    public function typeLabel(): string
+    {
+        if (array_key_exists($this->type, self::TYPES)) {
+            return self::TYPES[$this->type];
+        }
+
+        $type = TypeMesse::forParoisse($this->paroisse_id)->find($this->type);
+
+        return $type?->nom ?? $this->type;
+    }
 }

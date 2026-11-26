@@ -66,6 +66,13 @@
             </svg>
           </Link>
           <Link
+            v-else-if="acces_equipe === 'fidele'"
+            :href="route('compte.edit')"
+            class="inline-flex min-h-11 items-center rounded-xl border border-white/70 px-4 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-gray-900"
+          >
+            Mon compte
+          </Link>
+          <Link
             v-else
             :href="route('admin.dashboard')"
             class="inline-flex min-h-11 items-center rounded-xl border border-white/70 px-4 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-gray-900"
@@ -96,10 +103,16 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7-7 7M21 12H3" />
           </svg>
         </button>
+        <Link
+          :href="route('paroisses.proches')"
+          class="pointer-events-auto mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-white underline-offset-4 hover:underline"
+        >
+          Trouver une paroisse proche
+        </Link>
       </section>
 
       <footer class="border-t border-white/20 py-5 text-center text-xs text-white/70">
-        Plateforme gratuite des paroisses catholiques du Bénin — aucune inscription nécessaire.
+        Plateforme gratuite des paroisses catholiques du Bénin — consultation libre, sans inscription.
       </footer>
     </div>
   </main>

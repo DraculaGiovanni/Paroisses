@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Paroisse;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -46,6 +47,23 @@ class AccueilTest extends TestCase
                 ->where('acces_equipe', 'equipe')
                 ->etc()
             );
+    }
+
+    public function test_lay_faithful_sees_a_link_to_their_own_account(): void
+    {
+        $this->actingAs(User::factory()->fidele()->create())
+            ->get(route('welcome'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Welcome')
+                ->where('acces_equipe', 'fidele')
+                ->etc()
+            );
+
+        $this->actingAs(User::factory()->fidele()->create())
+            ->get(route('compte.edit'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Fidele/Compte'));
     }
 
     public function test_chosen_parish_color_is_visible_to_parishioners_and_admin(): void

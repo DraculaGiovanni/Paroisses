@@ -6,11 +6,18 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
+const props = defineProps({
+    form_token: { type: String, required: true },
+});
+
 const form = useForm({
     name: '',
     email: '',
+    telephone: '',
     password: '',
     password_confirmation: '',
+    reference_colis: '',
+    form_token: props.form_token,
 });
 
 const submit = () => {
@@ -28,13 +35,26 @@ const submit = () => {
             Création de compte
         </p>
         <h1 class="mt-3 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">
-            Rejoindre la paroisse
+            Créer mon compte fidèle
         </h1>
         <p class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-            Renseignez vos informations pour créer votre accès à l'administration.
+            Un compte n'est nécessaire que pour prendre rendez-vous avec le curé ou lui écrire.
+            La consultation des paroisses reste libre.
         </p>
 
         <form class="mt-8 space-y-5" @submit.prevent="submit">
+            <div class="hidden" aria-hidden="true">
+                <label for="reference_colis">Ne pas remplir ce champ</label>
+                <input
+                    id="reference_colis"
+                    v-model="form.reference_colis"
+                    type="text"
+                    name="reference_colis"
+                    tabindex="-1"
+                    autocomplete="off"
+                />
+            </div>
+            <input type="hidden" name="form_token" :value="form.form_token" />
             <div>
                 <InputLabel for="name" value="Nom complet" />
                 <TextInput
@@ -60,6 +80,18 @@ const submit = () => {
                     autocomplete="username"
                 />
                 <InputError class="mt-2" :message="form.errors.email" />
+            </div>
+
+            <div>
+                <InputLabel for="telephone" value="Téléphone (facultatif)" />
+                <TextInput
+                    id="telephone"
+                    type="tel"
+                    class="mt-2"
+                    v-model="form.telephone"
+                    autocomplete="tel"
+                />
+                <InputError class="mt-2" :message="form.errors.telephone" />
             </div>
 
             <div>
@@ -89,6 +121,8 @@ const submit = () => {
                 />
                 <InputError class="mt-2" :message="form.errors.password_confirmation" />
             </div>
+
+            <InputError :message="form.errors.form_token || form.errors.rate_limit" />
 
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <Link

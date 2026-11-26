@@ -1,0 +1,13 @@
+{
+  "name": "paroisses-romcal-generator",
+  "private": true,
+  "type": "module",
+  "description": "Génère localement les JSON liturgiques (romcal) à importer dans l'application.",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "romcal": "3.0.0-alpha.1",
+    "@romcal/calendar.france": "3.0.0-alpha.1"
+  }
+}

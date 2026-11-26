@@ -18,6 +18,9 @@ class UpdateParoisseRequest extends FormRequest
         return [
             'nom' => ['required', 'string', 'max:100'],
             'diocese' => ['nullable', 'string', 'max:100'],
+            'ville' => ['nullable', 'string', 'max:100'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'adresse' => ['nullable', 'string', 'max:255'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:100'],
@@ -45,6 +48,11 @@ class UpdateParoisseRequest extends FormRequest
     {
         return [
             'couleur_principale.regex' => 'La couleur doit être au format hexadécimal (#RRGGBB). Exemple : #1E40AF',
+            'ville.max' => 'Le nom de la ville ne peut pas dépasser 100 caractères.',
+            'latitude.between' => 'La latitude doit être comprise entre -90 et 90.',
+            'longitude.between' => 'La longitude doit être comprise entre -180 et 180.',
+            'latitude.required_with' => 'La latitude et la longitude doivent être renseignées ensemble.',
+            'longitude.required_with' => 'La latitude et la longitude doivent être renseignées ensemble.',
             'whatsapp_channel_url.url' => 'Le lien WhatsApp doit être une adresse valide.',
             'whatsapp_channel_url.starts_with' => 'Le lien doit provenir de WhatsApp (groupe, chaîne ou wa.me).',
             'logo.mimes' => 'Le logo doit être au format JPEG, PNG ou WebP.',
