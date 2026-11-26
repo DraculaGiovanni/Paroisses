@@ -262,19 +262,26 @@ const MYSTERES = {
           </div>
           <div class="mt-4 flex gap-3 text-center">
             <div class="flex-1 rounded-xl bg-cream-100 p-3 dark:bg-gray-800">
-              <p class="font-display text-3xl text-gray-900 dark:text-white">{{ messages_resume.en_attente }}</p>
-              <p class="text-xs text-gray-600 dark:text-gray-400">en attente de réponse</p>
+              <p class="font-display text-3xl text-gray-900 dark:text-white">{{ messages_resume.non_lus }}</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400">message(s) du curé non lu(s)</p>
             </div>
             <div class="flex-1 rounded-xl bg-cream-100 p-3 dark:bg-gray-800">
-              <p class="font-display text-3xl text-gray-900 dark:text-white">{{ messages_resume.repondus }}</p>
-              <p class="text-xs text-gray-600 dark:text-gray-400">réponses reçues</p>
+              <p class="font-display text-3xl text-gray-900 dark:text-white">{{ messages_resume.total }}</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400">message(s) échangé(s)</p>
             </div>
           </div>
-          <div v-if="messages_resume.dernier" class="mt-4 space-y-2 text-sm">
-            <p class="ml-6 rounded-2xl rounded-br-sm bg-accent px-3 py-2 text-white">{{ messages_resume.dernier.message }}</p>
-            <p v-if="messages_resume.dernier.reponse" class="mr-6 rounded-2xl rounded-bl-sm border border-cream-300 bg-white px-3 py-2 text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
-              {{ messages_resume.dernier.reponse }}
+          <div v-if="messages_resume.dernier" class="mt-4 text-sm">
+            <p
+              :class="[
+                'rounded-2xl px-3 py-2',
+                messages_resume.dernier.moi
+                  ? 'ml-6 rounded-br-sm bg-accent text-white'
+                  : 'mr-6 rounded-bl-sm border border-cream-300 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200',
+              ]"
+            >
+              {{ messages_resume.dernier.apercu }}
             </p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ messages_resume.dernier.date }}</p>
           </div>
           <p v-else class="mt-4 text-sm text-gray-600 dark:text-gray-400">Vous n’avez pas encore écrit au curé.</p>
           <div class="mt-4 flex flex-wrap gap-3">

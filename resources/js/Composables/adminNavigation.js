@@ -84,10 +84,10 @@ export function buildAdminNavigation({
       scope: 'paroisse',
     },
     {
-      key: 'messages-cure',
+      key: 'messagerie',
       label: 'Messages au curé',
-      routeName: 'admin.messages-cure.index',
-      pattern: 'admin.messages-cure.*',
+      routeName: 'admin.messagerie.index',
+      pattern: 'admin.messagerie.*',
       icon: IconMessageSquareText,
       scope: 'paroisse',
       permission: 'messages.lire',

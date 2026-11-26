@@ -4,17 +4,18 @@ use App\Http\Controllers\Admin\ActiviteController;
 use App\Http\Controllers\Admin\AnnonceController;
 use App\Http\Controllers\Admin\AvisController;
 use App\Http\Controllers\Admin\CalendrierController as AdminCalendrierController;
+use App\Http\Controllers\Admin\ConversationController as AdminConversationController;
 use App\Http\Controllers\Admin\CreneauController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\HoraireController;
 use App\Http\Controllers\Admin\IntentionController;
 use App\Http\Controllers\Admin\IntentionExportController;
 use App\Http\Controllers\Admin\LiturgieController;
-use App\Http\Controllers\Admin\MessageCureController as AdminMessageCureController;
 use App\Http\Controllers\Admin\ParoisseSettingsController;
 use App\Http\Controllers\Admin\RendezVousController as AdminRendezVousController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TypeMesseController;
+use App\Http\Controllers\FichierMessagerieController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\AccueilController;
 use App\Http\Controllers\Public\AppInstallController;
@@ -60,6 +61,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/compte/paroisse/quitter', [FideleController::class, 'nePlusSuivre'])->name('compte.paroisse.quitter');
     Route::post('/compte/paroisse/{paroisse}', [FideleController::class, 'suivre'])->name('compte.paroisse.suivre');
     Route::get('/compte/messages', [MessageFideleController::class, 'index'])->name('compte.messages');
+    Route::post('/compte/messages', [MessageFideleController::class, 'store'])
+        ->middleware('throttle:60,1')
+        ->name('compte.messages.store');
+    Route::delete('/compte/messages/{message}', [MessageFideleController::class, 'destroy'])->name('compte.messages.supprimer');
+    Route::get('/messagerie/fichier/{message}', FichierMessagerieController::class)->name('messagerie.fichier');
     Route::patch('/compte/notifications/{notification}/lue', [PublicNotificationController::class, 'marquerLue'])
         ->name('compte.notifications.lue');
 });
@@ -144,10 +150,12 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
     Route::patch('/rendez-vous/{rendez_vous}/deplacer', [AdminRendezVousController::class, 'deplacer'])->name('rendezvous.deplacer');
     Route::delete('/rendez-vous/{rendez_vous}', [AdminRendezVousController::class, 'destroy'])->name('rendezvous.destroy');
 
-    Route::get('/messages-cure', [AdminMessageCureController::class, 'index'])->name('messages-cure.index');
-    Route::patch('/messages-cure/{message_cure}', [AdminMessageCureController::class, 'marquerLu'])->name('messages-cure.marquer-lu');
-    Route::patch('/messages-cure/{message_cure}/repondre', [AdminMessageCureController::class, 'repondre'])->name('messages-cure.repondre');
-    Route::delete('/messages-cure/{message_cure}', [AdminMessageCureController::class, 'destroy'])->name('messages-cure.destroy');
+    Route::get('/messagerie', [AdminConversationController::class, 'index'])->name('messagerie.index');
+    Route::get('/messagerie/{fidele}', [AdminConversationController::class, 'show'])->name('messagerie.show');
+    Route::post('/messagerie/{fidele}', [AdminConversationController::class, 'store'])
+        ->middleware('throttle:120,1')
+        ->name('messagerie.store');
+    Route::delete('/messagerie/message/{message}', [AdminConversationController::class, 'destroy'])->name('messagerie.supprimer');
 
     Route::get('/types-messe', [TypeMesseController::class, 'index'])->name('types-messe.index');
     Route::post('/types-messe', [TypeMesseController::class, 'store'])->name('types-messe.store');

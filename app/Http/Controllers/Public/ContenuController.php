@@ -28,6 +28,13 @@ class ContenuController extends Controller
             'paroisse' => PublicParoisseResource::make($paroisse)->resolve($request),
             'mysteres' => $this->list('chapelet'),
             'slug_du_jour' => Chapelet::slugDuJour(LiturgicalDayService::today()),
+            'prieres' => Contenu::query()
+                ->where('categorie', 'priere')
+                ->whereIn('slug', ['credo', 'notre-pere', 'je-vous-salue-marie', 'gloire-au-pere'])
+                ->get(['slug', 'titre', 'corps'])
+                ->keyBy('slug')
+                ->map(fn (Contenu $priere): array => ['titre' => $priere->titre, 'corps' => $priere->corps])
+                ->all(),
         ]);
     }
 

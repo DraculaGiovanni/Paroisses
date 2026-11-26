@@ -114,7 +114,6 @@ test('Phase 1 and Phase 2 pages compile as Vue single-file components', () => {
     '../../resources/js/Components/UI/NotificationBadge.vue',
     '../../resources/js/Pages/Admin/TypesMesse/Index.vue',
     '../../resources/js/Pages/Public/MessageCure/Create.vue',
-    '../../resources/js/Pages/Admin/MessageCure/Index.vue',
     '../../resources/js/Pages/Admin/Intentions/Index.vue',
     '../../resources/js/Pages/Admin/Intentions/Show.vue',
     '../../resources/js/Pages/Admin/Intentions/Feuille.vue',
@@ -237,16 +236,11 @@ test('Message to the cure and faithful notifications keep anonymity and plain te
   const message = readFileSync(messagePath, 'utf8');
 
   assert.ok(message.includes('route(\'paroisse.message-cure.store\', props.paroisse.slug)'), 'Le message doit cibler la paroisse affichée');
-  assert.ok(message.includes('anonyme'), 'L’option d’envoi anonyme doit être proposée');
+  assert.ok(!message.includes('anonyme'), 'Le message anonyme n’existe plus : les retours anonymes passent par les avis');
   assert.ok(message.includes('reference_colis'), 'Le honeypot doit être présent');
   assert.ok(message.includes('tabindex="-1"'), 'Le honeypot doit être hors du parcours clavier');
   assert.ok(message.includes('form_token'), 'Le jeton signé doit être transmis');
   assert.ok(!message.includes('v-html'), 'Le message ne doit jamais utiliser v-html');
-
-  const adminPath = fileURLToPath(new URL('../../resources/js/Pages/Admin/MessageCure/Index.vue', import.meta.url));
-  const admin = readFileSync(adminPath, 'utf8');
-  assert.ok(admin.includes('{{ message.auteur }}'), 'L’auteur affiché est fourni par le serveur, qui anonymise les messages anonymes');
-  assert.ok(admin.includes('{{ message.message }}'), 'Le message doit être rendu en texte brut');
 
   const paroissePath = fileURLToPath(new URL('../../resources/js/Pages/Public/Paroisse.vue', import.meta.url));
   const paroisse = readFileSync(paroissePath, 'utf8');

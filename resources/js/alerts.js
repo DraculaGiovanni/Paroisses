@@ -53,7 +53,7 @@ export function suppressionConfirmee() {
 
 const LIBELLES_COMPTEURS = {
     intentions_nouvelles: ['Nouvelle demande de messe', 'admin.intentions.index'],
-    messages_cure_nouveaux: ['Nouveau message d’un fidèle', 'admin.messages-cure.index'],
+    messages_cure_nouveaux: ['Nouveau message d’un fidèle', 'admin.messagerie.index'],
     rendezvous_nouveaux: ['Nouvelle demande de rendez-vous', 'admin.rendezvous.index'],
 };
 
@@ -146,7 +146,10 @@ export function installAlerts(initialPage) {
 
     router.on('navigate', (event) => traiterPage(event.detail.page));
 
-    router.on('error', () => notify('error', 'Veuillez corriger les champs signalés.'));
+    router.on('error', (event) => {
+        const premiere = Object.values(event.detail?.errors ?? {})[0];
+        notify('error', typeof premiere === 'string' && premiere !== '' ? premiere : 'Veuillez corriger les champs signalés.');
+    });
 
     // Confirmation avant toute suppression, quelle que soit la page.
     router.on('before', (event) => {

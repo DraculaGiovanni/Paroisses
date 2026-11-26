@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Public;
 
-use App\Events\MessageCureEnvoye;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StoreMessageCureRequest;
 use App\Http\Resources\PublicParoisseResource;
-use App\Jobs\SendNotificationPush;
-use App\Models\MessageCure;
+use App\Models\ConversationMessage;
 use App\Models\Paroisse;
-use App\Models\User;
+use App\Services\MessagerieService;
 use App\Support\CureContact;
 use App\Support\PublicFormToken;
 use Illuminate\Http\RedirectResponse;
@@ -28,47 +26,27 @@ class MessageCureController extends Controller
         ]);
     }
 
+    /**
+     * Premier message : il ouvre la conversation du fidèle avec le curé de la paroisse.
+     * Les messages anonymes n'existent plus : les retours anonymes passent par les avis.
+     */
     public function store(StoreMessageCureRequest $request, Paroisse $paroisse): RedirectResponse
     {
-        $anonyme = $request->boolean('anonyme');
-        $destinataire = User::query()
-            ->where('paroisse_id', $paroisse->id)
-            ->where('role', 'admin')
-            ->where('actif', true)
-            ->first();
+        abort_unless($request->user()->isFidele(), 403);
 
-        // Un message anonyme ne conserve aucun identifiant de l'auteur :
-        // aucun lien lisible ne permet de remonter au fidèle.
-        $message = MessageCure::withoutEvents(fn () => MessageCure::create([
-            'paroisse_id' => $paroisse->id,
-            'user_id' => $anonyme ? null : $request->user()->id,
-            'destinataire_id' => $destinataire?->id,
-            'anonyme' => $anonyme,
-            'message' => $request->validated('message'),
-            'statut' => 'nouveau',
-        ]));
-
-        $this->suivreSiAucune($request, $paroisse);
-
-        MessageCureEnvoye::dispatch($message);
-        SendNotificationPush::dispatch(
-            $paroisse->id,
-            'Nouveau message au curé',
-            'Un fidèle a écrit au curé.',
-            route('admin.messages-cure.index'),
-            'message-cure-'.$message->id
-        );
-
-        return back()->with('success', $anonyme
-            ? 'Votre message anonyme a été transmis au curé.'
-            : 'Votre message a été transmis au curé.');
-    }
-
-    /** Premier contact : la paroisse devient celle du tableau de bord du fidèle. */
-    private function suivreSiAucune(Request $request, Paroisse $paroisse): void
-    {
-        if ($request->user()->paroisse_suivie_id === null && $request->user()->isFidele()) {
+        if ($request->user()->paroisse_suivie_id === null) {
             $request->user()->forceFill(['paroisse_suivie_id' => $paroisse->id])->save();
         }
+
+        app(MessagerieService::class)->envoyer(
+            $request->user(),
+            $paroisse->id,
+            $request->user()->id,
+            ConversationMessage::SENS_FIDELE,
+            $request->validated('message'),
+        );
+
+        return redirect()->route('compte.messages', ['paroisse' => $paroisse->slug])
+            ->with('success', 'Votre message a été transmis au curé.');
     }
 }

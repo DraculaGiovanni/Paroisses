@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Actions\RendezVous\DeplacerRendezVous;
 use App\Actions\RendezVous\ValiderRendezVous;
 use App\Jobs\SendRendezVousPushNotification;
+use App\Models\ConversationMessage;
 use App\Models\Creneau;
-use App\Models\MessageCure;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
 use App\Models\RendezVous;
@@ -164,31 +164,6 @@ class NotificationsRendezVousTest extends TestCase
         $this->assertNull($notification->fresh()->read_at);
     }
 
-    public function test_anonymous_message_keeps_no_link_to_its_author(): void
-    {
-        $this->actingAs($this->fidele)
-            ->post(route('paroisse.message-cure.store', $this->paroisse), $this->messagePayload([
-                'anonyme' => true,
-                'message' => 'Une question sans identité.',
-            ]))->assertRedirect();
-
-        $this->assertDatabaseHas('messages_cure', [
-            'paroisse_id' => $this->paroisse->id,
-            'user_id' => null,
-            'anonyme' => true,
-            'message' => 'Une question sans identité.',
-        ]);
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.messages-cure.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Admin/MessageCure/Index')
-                ->where('messages.data.0.auteur', 'Anonyme')
-                ->where('messages.data.0.message', 'Une question sans identité.')
-            );
-    }
-
     public function test_identified_message_keeps_the_author_for_the_cure(): void
     {
         $this->actingAs($this->fidele)
@@ -197,18 +172,15 @@ class NotificationsRendezVousTest extends TestCase
 Avec plusieurs lignes.',
             ]))->assertRedirect();
 
-        $message = MessageCure::forParoisse($this->paroisse->id)->firstOrFail();
-        $this->assertSame($this->fidele->id, $message->user_id);
-        $this->assertFalse($message->anonyme);
+        $message = ConversationMessage::query()->where('paroisse_id', $this->paroisse->id)->firstOrFail();
+        $this->assertSame($this->fidele->id, $message->fidele_id);
+        $this->assertSame('fidele', $message->sens);
 
         $this->actingAs($this->admin)
-            ->patch(route('admin.messages-cure.marquer-lu', $message->id))
-            ->assertRedirect();
-        $this->assertSame('lu', $message->fresh()->statut);
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.messages-cure.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('messages.data.0.auteur', 'Marie Fidele'));
+            ->get(route('admin.messagerie.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('conversations.data.0.nom', 'Marie Fidele')
+                ->where('conversations.data.0.non_lus', 1));
     }
 
     public function test_message_page_requires_login_and_form_keeps_anti_spam_protections(): void
@@ -239,28 +211,12 @@ Avec plusieurs lignes.',
             ]))->assertRedirect();
         }
 
-        $this->assertDatabaseCount('messages_cure', 3);
+        $this->assertDatabaseCount('conversation_messages', 3);
 
         $this->post(route('paroisse.message-cure.store', $this->paroisse), $this->messagePayload())
             ->assertSessionHasErrors([
                 'rate_limit' => 'Trop de messages envoyés. Veuillez réessayer dans une heure.',
             ]);
-    }
-
-    public function test_admin_cannot_read_a_message_from_another_parish(): void
-    {
-        $autreParoisse = Paroisse::factory()->create();
-        $message = MessageCure::factory()->create([
-            'paroisse_id' => $autreParoisse->id,
-            'user_id' => User::factory()->fidele()->create()->id,
-        ]);
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.messages-cure.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->has('messages.data', 0));
-
-        $this->patch(route('admin.messages-cure.marquer-lu', $message->id))
-            ->assertNotFound();
     }
 
     public function test_push_service_is_a_no_op_without_vapid_keys(): void

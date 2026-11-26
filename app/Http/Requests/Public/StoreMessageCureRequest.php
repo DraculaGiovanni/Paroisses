@@ -19,7 +19,6 @@ class StoreMessageCureRequest extends FormRequest
     {
         return [
             'message' => ['required', 'string', 'max:1000'],
-            'anonyme' => ['boolean'],
             'reference_colis' => ['prohibited'],
             'form_token' => [
                 'required',
@@ -37,7 +36,6 @@ class StoreMessageCureRequest extends FormRequest
     {
         return [
             'message' => 'message',
-            'anonyme' => 'envoi anonyme',
         ];
     }
 

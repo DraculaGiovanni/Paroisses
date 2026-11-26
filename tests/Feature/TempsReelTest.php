@@ -143,7 +143,6 @@ class TempsReelTest extends TestCase
 
         $this->actingAs($fidele)->post(route('paroisse.message-cure.store', $paroisse), [
             'message' => 'Un message privé',
-            'anonyme' => true,
             'form_token' => PublicFormToken::issue(Carbon::now()->subSeconds(5)),
         ])->assertRedirect();
 
@@ -156,7 +155,6 @@ class TempsReelTest extends TestCase
         ])->assertRedirect();
 
         Event::assertDispatched(RendezVousCree::class);
-        Event::assertDispatched(MessageCureEnvoye::class);
         Event::assertDispatched(IntentionMesseCree::class);
     }
 

@@ -17,7 +17,6 @@ const stylesAccent = computed(() => accentVars(props.paroisse.couleur_principale
 
 const form = useForm({
   message: '',
-  anonyme: false,
   reference_colis: '',
   form_token: props.form_token,
 });
@@ -84,14 +83,6 @@ function soumettre() {
             placeholder="Écrivez votre message en quelques lignes..."
             required
           />
-
-          <label class="flex min-h-11 items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
-            <input v-model="form.anonyme" type="checkbox" class="mt-1 h-5 w-5 rounded border-cream-300 text-accent" />
-            <span>
-              Envoyer anonymement
-              <span class="block text-xs text-gray-500 dark:text-gray-400">Le curé ne verra pas votre identité.</span>
-            </span>
-          </label>
 
           <p v-if="form.errors.form_token || form.errors.rate_limit" class="text-sm text-red-700">
             {{ form.errors.form_token || form.errors.rate_limit }}

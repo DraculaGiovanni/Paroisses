@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\HoraireResource;
 use App\Http\Resources\PublicParoisseResource;
 use App\Models\Annonce;
+use App\Models\ConversationMessage;
 use App\Models\Horaire;
-use App\Models\MessageCure;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
 use App\Models\RendezVous;
 use App\Services\LiturgicalDayService;
+use App\Services\MessagerieService;
 use App\Support\Chapelet;
 use App\Support\CureContact;
 use App\Support\ProchaineMesse;
@@ -39,7 +40,7 @@ class FideleController extends Controller
             'paroisse_suivie' => $paroisse ? PublicParoisseResource::make($paroisse)->resolve($request) : null,
             'paroisses' => $paroisse ? [] : $this->paroissesDisponibles(),
             'notifications' => $this->dernieresNotifications($user->id, 6),
-            'messages_resume' => $this->resumeMessages($user->id),
+            'messages_resume' => $this->resumeMessages($user->id, $paroisse?->id),
             'rendez_vous' => $this->prochainsRendezVous($user->id, $now),
             'now' => $now->toIso8601String(),
         ];
@@ -245,21 +246,24 @@ class FideleController extends Controller
     }
 
     /**
-     * @return array{en_attente: int, repondus: int, dernier: array<string, mixed>|null}
+     * @return array{non_lus: int, total: int, dernier: array<string, mixed>|null}
      */
-    private function resumeMessages(int $userId): array
+    private function resumeMessages(int $userId, ?int $paroisseId): array
     {
-        $base = fn () => MessageCure::query()->withoutGlobalScope('paroisse')->where('user_id', $userId);
+        if ($paroisseId === null) {
+            return ['non_lus' => 0, 'total' => 0, 'dernier' => null];
+        }
 
-        $dernier = $base()->latest('created_at')->first();
+        $base = fn () => ConversationMessage::query()->conversation($paroisseId, $userId)->whereNull('supprime_le');
+        $dernier = $base()->latest('id')->first();
 
         return [
-            'en_attente' => $base()->whereNull('reponse')->count(),
-            'repondus' => $base()->whereNotNull('reponse')->count(),
+            'non_lus' => $base()->where('sens', ConversationMessage::SENS_CURE)->whereNull('lu_le')->count(),
+            'total' => $base()->count(),
             'dernier' => $dernier ? [
-                'message' => str($dernier->message)->squish()->limit(90)->toString(),
-                'reponse' => $dernier->reponse ? str($dernier->reponse)->squish()->limit(90)->toString() : null,
-                'date' => $dernier->created_at->format('d/m/Y H:i'),
+                'apercu' => app(MessagerieService::class)->apercu($dernier),
+                'moi' => $dernier->sens === ConversationMessage::SENS_FIDELE,
+                'date' => $dernier->created_at->copy()->timezone(LiturgicalDayService::TIMEZONE)->format('d/m/Y H:i'),
             ] : null,
         ];
     }

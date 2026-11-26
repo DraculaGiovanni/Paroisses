@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Annonce;
+use App\Models\ConversationMessage;
 use App\Models\Horaire;
-use App\Models\MessageCure;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
 use App\Models\User;
@@ -88,17 +88,15 @@ class FideleDashboardTest extends TestCase
         $paroisse = Paroisse::factory()->create();
         $fidele = User::factory()->fidele()->create(['paroisse_suivie_id' => $paroisse->id]);
         $autre = User::factory()->fidele()->create();
-        MessageCure::factory()->create(['paroisse_id' => $paroisse->id, 'user_id' => $fidele->id]);
-        MessageCure::factory()->create([
-            'paroisse_id' => $paroisse->id, 'user_id' => $fidele->id, 'reponse' => 'Oui', 'repondu_le' => now(),
-        ]);
-        MessageCure::factory()->create(['paroisse_id' => $paroisse->id, 'user_id' => $autre->id]);
+        ConversationMessage::factory()->create(['paroisse_id' => $paroisse->id, 'fidele_id' => $fidele->id]);
+        ConversationMessage::factory()->duCure()->create(['paroisse_id' => $paroisse->id, 'fidele_id' => $fidele->id]);
+        ConversationMessage::factory()->duCure()->create(['paroisse_id' => $paroisse->id, 'fidele_id' => $autre->id]);
 
         $this->actingAs($fidele)
             ->get(route('compte.edit'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('messages_resume.en_attente', 1)
-                ->where('messages_resume.repondus', 1));
+                ->where('messages_resume.non_lus', 1)
+                ->where('messages_resume.total', 2));
     }
 
     public function test_calendar_page_uses_the_followed_parish_schedules(): void

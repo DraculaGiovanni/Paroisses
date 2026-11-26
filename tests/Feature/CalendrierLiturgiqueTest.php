@@ -71,7 +71,7 @@ class CalendrierLiturgiqueTest extends TestCase
             'couleur' => 'rouge',
             'libelle' => 'Fête patronale A',
         ]);
-        Horaire::factory()->create(['paroisse_id' => $paroisseA->id, 'type' => 'messe', 'lieu' => 'Chapelle A']);
+        Horaire::factory()->create(['paroisse_id' => $paroisseA->id, 'type' => 'messe', 'lieu' => 'Chapelle A', 'actif' => true]);
 
         $this->get(route('paroisse.calendrier', $paroisseB))
             ->assertInertia(fn (AssertableInertia $page) => $page

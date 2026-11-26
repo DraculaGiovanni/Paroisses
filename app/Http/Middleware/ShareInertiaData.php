@@ -120,11 +120,13 @@ class ShareInertiaData
                             'intentions_nouvelles'
                         )
                         ->selectSub(
-                            fn ($query) => $query->from('messages_cure')
+                            fn ($query) => $query->from('conversation_messages')
                                 ->where('paroisse_id', $user->paroisse_id)
-                                ->where('statut', 'nouveau')
+                                ->where('sens', 'fidele')
+                                ->whereNull('lu_le')
+                                ->whereNull('supprime_le')
                                 ->selectRaw('count(*)'),
-                            'messages_cure_nouveaux'
+                            'conversations_non_lues'
                         )
                         ->selectSub(
                             fn ($query) => $query->from('rendez_vous')
@@ -142,7 +144,7 @@ class ShareInertiaData
                     }
 
                     if ($user->hasPermission(Permission::MessagesLire)) {
-                        $messagesCureNouveaux = (int) ($compteurs->messages_cure_nouveaux ?? 0);
+                        $messagesCureNouveaux = (int) ($compteurs->conversations_non_lues ?? 0);
                     }
 
                     if ($user->isAdmin() || $user->hasPermission(Permission::RendezVousGerer)) {
