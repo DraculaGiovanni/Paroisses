@@ -85,7 +85,7 @@ function finToucher(evenement) {
         <span class="line-clamp-2 opacity-90">{{ message.reponse_a.apercu }}</span>
       </button>
 
-      <p v-if="message.supprime" class="text-sm italic opacity-70">🚫 Ce message a été supprimé</p>
+      <p v-if="message.supprime" class="flex items-center gap-1.5 text-sm italic opacity-70"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18.36 5.64A9 9 0 105.64 18.36 9 9 0 0018.36 5.64zM5.64 5.64l12.72 12.72" /></svg> Ce message a été supprimé</p>
 
       <template v-else>
         <!-- Image -->
@@ -101,7 +101,7 @@ function finToucher(evenement) {
 
         <!-- Vocal -->
         <div v-else-if="message.type === 'audio' && message.fichier" class="mb-1 flex items-center gap-2">
-          <span aria-hidden="true">🎤</span>
+          <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14a3 3 0 003-3V6a3 3 0 00-6 0v5a3 3 0 003 3zM19 11a7 7 0 01-14 0M12 18v3" /></svg>
           <audio controls preload="metadata" :src="message.fichier.url" class="h-10 w-56 max-w-full" />
           <span v-if="message.fichier.duree" class="text-xs opacity-80">{{ duree(message.fichier.duree) }}</span>
         </div>

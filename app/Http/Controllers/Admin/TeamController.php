@@ -28,6 +28,7 @@ class TeamController extends Controller
                 ! $request->user()->isSuperAdmin(),
                 fn ($query) => $query->where('paroisse_id', $request->user()->paroisse_id)
             )
+            ->with('paroisse:id,nom')
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role', 'actif', 'permissions', 'last_login_at', 'paroisse_id'])
             ->map(fn (User $member): array => [
@@ -39,6 +40,7 @@ class TeamController extends Controller
                 'permissions' => $member->effectivePermissions(),
                 'last_login_at' => $member->last_login_at?->toIso8601String(),
                 'paroisse_id' => $member->paroisse_id,
+                'paroisse_nom' => $member->paroisse?->nom,
             ])
             ->values()
             ->all();
@@ -145,6 +147,25 @@ class TeamController extends Controller
         $user->update(['actif' => ! $user->actif]);
 
         return redirect()->route('admin.equipe.index')->with('success', 'État du compte mis à jour.');
+    }
+
+    /**
+     * Suppression définitive (super admin). Pour couper l'accès sans effacer
+     * l'historique, la désactivation (bannissement) reste disponible.
+     */
+    public function destroy(User $user): RedirectResponse
+    {
+        Gate::authorize('delete', $user);
+
+        if ($user->actif && $user->isAdmin() && $this->activeAdminCount($user) <= 1) {
+            throw ValidationException::withMessages([
+                'actif' => 'La paroisse doit conserver au moins un administrateur actif. Créez-en un autre avant de supprimer celui-ci.',
+            ]);
+        }
+
+        $user->delete();
+
+        return redirect()->route('admin.equipe.index')->with('success', 'Le compte a été supprimé définitivement.');
     }
 
     private function activeAdminCount(User $member): int

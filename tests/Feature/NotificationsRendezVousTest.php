@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\RendezVous\DeplacerRendezVous;
 use App\Actions\RendezVous\ValiderRendezVous;
 use App\Jobs\SendRendezVousPushNotification;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\Creneau;
 use App\Models\NotificationFidele;
@@ -189,9 +190,9 @@ Avec plusieurs lignes.',
             ->assertRedirect(route('login'));
 
         $this->actingAs($this->fidele);
+        // Plus de page intermédiaire : on arrive directement dans la conversation.
         $this->get(route('paroisse.message-cure.create', $this->paroisse))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Public/MessageCure/Create'));
+            ->assertRedirect(route('compte.messages', ['paroisse' => $this->paroisse->slug]));
 
         $this->post(route('paroisse.message-cure.store', $this->paroisse), $this->messagePayload(['reference_colis' => 'spam']))
             ->assertSessionHasErrors('reference_colis');
@@ -204,6 +205,7 @@ Avec plusieurs lignes.',
     public function test_messages_to_the_cure_are_rate_limited_to_three_per_hour(): void
     {
         $this->actingAs($this->fidele);
+        Conversation::create(['paroisse_id' => $this->paroisse->id, 'fidele_id' => $this->fidele->id, 'statut' => 'acceptee']);
 
         for ($i = 0; $i < 3; $i++) {
             $this->post(route('paroisse.message-cure.store', $this->paroisse), $this->messagePayload([

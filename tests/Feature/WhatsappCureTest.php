@@ -94,11 +94,7 @@ class WhatsappCureTest extends TestCase
 
         $this->actingAs(User::factory()->fidele()->create())
             ->get(route('paroisse.message-cure.create', $paroisse))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Public/MessageCure/Create')
-                ->where('cure_whatsapp_url', 'https://wa.me/2290123456789')
-            );
+            ->assertRedirect(route('compte.messages', ['paroisse' => $paroisse->slug]));
     }
 
     public function test_prefilled_whatsapp_links_prefer_the_cure_over_the_parish_channel(): void

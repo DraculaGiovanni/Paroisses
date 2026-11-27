@@ -65,6 +65,15 @@ self.addEventListener('push', (event) => {
     data: { url: payload.url || '/' },
   };
 
+  /* Rappels de l'agenda : notification persistante avec vibration. */
+  if (Array.isArray(payload.vibrate)) {
+    options.vibrate = payload.vibrate;
+  }
+  if (payload.requireInteraction === true) {
+    options.requireInteraction = true;
+    options.renotify = true;
+  }
+
   event.waitUntil(self.registration.showNotification(title, options));
 });
 

@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Super;
 
+use App\Http\Requests\Concerns\AvecLocalisation;
 use App\Support\AccentColors;
 use App\Support\ColorContrast;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreParoisseRequest extends FormRequest
 {
+    use AvecLocalisation;
+
     public function authorize(): bool
     {
         return $this->user()->role === 'super_admin';
@@ -18,6 +21,7 @@ class StoreParoisseRequest extends FormRequest
         return [
             'nom' => ['required', 'string', 'max:150'],
             'diocese' => ['nullable', 'string', 'max:150'],
+            'localisation' => ['nullable', 'string', 'max:255', $this->regleLocalisation()],
             'couleur_principale' => [
                 'nullable',
                 'regex:/^#[0-9A-Fa-f]{6}$/',

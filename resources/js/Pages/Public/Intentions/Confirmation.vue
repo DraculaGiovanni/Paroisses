@@ -47,6 +47,8 @@
             </p>
           </section>
 
+          <PaiementOffrande v-if="paiement" :paroisse="paroisse" :code="code" :paiement="paiement" />
+
           <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Button
               :href="route('paroisse.intentions.suivi', paroisse.slug)"
@@ -79,10 +81,12 @@ import { computed, onUnmounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
 import IntentionsNav from '@/Components/Public/IntentionsNav.vue';
+import PaiementOffrande from '@/Components/Public/PaiementOffrande.vue';
 
 const props = defineProps({
   paroisse: { type: Object, required: true },
   code: { type: String, required: true },
+  paiement: { type: Object, default: null },
 });
 
 const copyState = ref('idle');

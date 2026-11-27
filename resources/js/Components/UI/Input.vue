@@ -19,6 +19,7 @@
         :required="required"
         :disabled="disabled"
         :min="min"
+        :list="list"
         :autocomplete="autocomplete"
         :autofocus="autofocus"
         :class="[
@@ -58,6 +59,7 @@ defineExpose({
 
 const props = defineProps({
   modelValue: [String, Number],
+  list: { type: String, default: undefined },
   label: String,
   type: {
     type: String,

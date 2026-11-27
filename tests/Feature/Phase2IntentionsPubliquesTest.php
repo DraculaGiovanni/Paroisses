@@ -162,7 +162,7 @@ class Phase2IntentionsPubliquesTest extends TestCase
         $errors = $this->storeErrors($this->validIntentionPayload($paroisse, [
             'nom_demandeur' => str_repeat('a', 101),
             'telephone' => str_repeat('1', 31),
-            'intention' => str_repeat('a', 301),
+            'intention' => str_repeat('a', 1001),
         ]), $paroisse);
 
         $this->assertArrayHasKey('nom_demandeur', $errors);
@@ -455,6 +455,9 @@ class Phase2IntentionsPubliquesTest extends TestCase
             'date_programmee' => '2026-11-21',
             'heure_programmee' => '18:30',
             'motif_refus' => null,
+            // Le code est celui que le demandeur vient de saisir ; aucun paiement n'est attendu ici.
+            'code_suivi' => 'ABCDEFGHJK',
+            'paiement' => null,
         ], $props['resultat']);
         $this->assertNull($props['message']);
 
@@ -479,6 +482,8 @@ class Phase2IntentionsPubliquesTest extends TestCase
             'date_programmee' => '2026-11-21',
             'heure_programmee' => '18:30',
             'motif_refus' => 'Horaire indisponible.',
+            'code_suivi' => 'ABCDEFGHJK',
+            'paiement' => null,
         ], $this->pageProps($refused)['resultat']);
     }
 

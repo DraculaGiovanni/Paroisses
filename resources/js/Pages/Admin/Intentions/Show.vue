@@ -108,6 +108,80 @@
             </Card>
         </div>
 
+        <Card v-if="intention.paiement.statut !== 'non_requis'" class="mt-4">
+            <div class="p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                        Offrande : {{ formatFcfa(intention.paiement.montant) }}
+                    </h2>
+                    <Badge :variant="variantePaiement(intention.paiement.statut)" size="sm">
+                        {{ intention.paiement.statut_label }}
+                    </Badge>
+                </div>
+
+                <p v-if="intention.paiement.statut === 'en_attente'" class="mt-3 text-sm text-gray-700 dark:text-gray-300">
+                    Le demandeur n'a pas encore envoyé de capture d'écran. Si l'offrande a été remise autrement (espèces, bureau),
+                    vous pouvez valider le paiement.
+                </p>
+                <p v-if="intention.paiement.statut === 'refuse' && intention.paiement.motif_refus" class="mt-3 text-sm text-red-700 dark:text-red-300">
+                    Preuve refusée : {{ intention.paiement.motif_refus }}
+                </p>
+
+                <div v-if="intention.paiement.a_preuve" class="mt-4">
+                    <a :href="route('admin.intentions.preuve', intention.id)" target="_blank" rel="noopener">
+                        <img
+                            :src="route('admin.intentions.preuve', intention.id)"
+                            alt="Capture d'écran du paiement envoyée par le demandeur"
+                            class="max-h-96 rounded-xl border border-cream-300 dark:border-gray-700"
+                        />
+                    </a>
+                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                        Envoyée le {{ formatDate(intention.paiement.preuve_envoyee_le) }}. Cliquez pour l'ouvrir en grand.
+                    </p>
+                </div>
+
+                <div v-if="intention.paiement.reference" class="mt-4 rounded-xl bg-cream-100 p-4 text-sm dark:bg-gray-800">
+                    <p class="text-gray-900 dark:text-white">
+                        Numéro de transaction :
+                        <strong class="font-mono text-base">{{ intention.paiement.reference }}</strong>
+                    </p>
+                    <p v-if="intention.paiement.numero_payeur" class="mt-1 text-gray-900 dark:text-white">
+                        Numéro du payeur : <strong>{{ intention.paiement.numero_payeur }}</strong>
+                    </p>
+                    <p class="mt-2 text-gray-700 dark:text-gray-300">
+                        Une capture d'écran peut être falsifiée. Retrouvez cette transaction dans le SMS ou le relevé du compte de la paroisse
+                        et comparez le montant, la référence et l'expéditeur avant de valider.
+                    </p>
+                    <label v-if="intention.paiement.statut === 'preuve_envoyee'" class="mt-3 flex min-h-11 items-start gap-2 font-medium text-gray-900 dark:text-white">
+                        <input v-model="formPaiement.releve_verifie" type="checkbox" class="mt-1 h-5 w-5 rounded border-cream-300 text-accent focus:ring-accent" />
+                        J'ai retrouvé cette transaction ({{ formatFcfa(intention.paiement.montant) }}) sur le relevé de la paroisse.
+                    </label>
+                    <p v-if="formPaiement.errors.releve_verifie" class="mt-1 text-sm text-red-600">{{ formPaiement.errors.releve_verifie }}</p>
+                </div>
+
+                <div v-if="intention.paiement.statut !== 'valide'" class="mt-5 flex flex-wrap gap-3">
+                    <Button variant="primary" :loading="formPaiement.processing" @click="validerPaiement">
+                        Valider le paiement
+                    </Button>
+                    <Button v-if="intention.paiement.statut === 'preuve_envoyee'" variant="danger" @click="refusPaiementOuvert = !refusPaiementOuvert">
+                        Refuser la preuve
+                    </Button>
+                </div>
+
+                <form v-if="refusPaiementOuvert" class="mt-4 space-y-3" @submit.prevent="refuserPaiement">
+                    <Textarea
+                        v-model="formPaiement.motif_refus"
+                        label="Motif du refus (visible par le demandeur)"
+                        :rows="2"
+                        :error="formPaiement.errors.motif_refus || formPaiement.errors.decision"
+                        required
+                    />
+                    <Button type="submit" variant="danger" :loading="formPaiement.processing">Confirmer le refus</Button>
+                </form>
+                <p v-else-if="formPaiement.errors.decision" class="mt-3 text-sm text-red-600">{{ formPaiement.errors.decision }}</p>
+            </div>
+        </Card>
+
         <Card class="mt-4">
             <div class="p-5 sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
@@ -264,6 +338,7 @@ import Input from '@/Components/UI/Input.vue';
 import Select from '@/Components/UI/Select.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
 import ConfirmDialog from '@/Components/UI/ConfirmDialog.vue';
+import { formatFcfa } from '@/Composables/formatFcfa';
 
 const props = defineProps({
     intention: { type: Object, required: true },
@@ -285,6 +360,32 @@ const VARIANTES = {
 const panneau = ref(null);
 const showAnnulation = ref(false);
 
+const VARIANTES_PAIEMENT = {
+    en_attente: 'warning',
+    preuve_envoyee: 'info',
+    valide: 'success',
+    refuse: 'danger',
+};
+
+const variantePaiement = (statut) => VARIANTES_PAIEMENT[statut] || 'default';
+
+const refusPaiementOuvert = ref(false);
+const formPaiement = useForm({ decision: 'valider', motif_refus: '', releve_verifie: false });
+
+function validerPaiement() {
+    formPaiement.decision = 'valider';
+    formPaiement.motif_refus = '';
+    formPaiement.patch(route('admin.intentions.paiement', props.intention.id), { preserveScroll: true });
+}
+
+function refuserPaiement() {
+    formPaiement.decision = 'refuser';
+    formPaiement.patch(route('admin.intentions.paiement', props.intention.id), {
+        preserveScroll: true,
+        onSuccess: () => { refusPaiementOuvert.value = false; },
+    });
+}
+
 const form = useForm({
     statut: '',
     date_programmee: '',
@@ -292,7 +393,7 @@ const form = useForm({
     motif_refus: '',
 });
 
-const horaireOptions = computed(() => props.horaires);
+const horaireOptions = computed(() => props.horaires.map((horaire) => ({ value: horaire.id, label: horaire.label })));
 
 function varianteStatut(statut) {
     return VARIANTES[statut] || 'default';

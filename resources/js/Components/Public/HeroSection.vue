@@ -3,22 +3,13 @@
     class="relative isolate overflow-hidden border-b border-cream-300 dark:border-gray-800"
     :style="variablesAccent"
   >
-    <!-- La bannière de la paroisse devient le fond de toute la section -->
-    <img
-      v-if="banniereUrl"
-      :src="banniereUrl"
-      alt=""
-      aria-hidden="true"
-      loading="eager"
-      fetchpriority="high"
-      decoding="async"
-      class="absolute inset-0 h-full w-full object-cover"
-    />
+    <!-- Les bannières de la paroisse défilent en fond de la section (arrêt possible) -->
+    <BanniereDefilante v-if="slides.length" :slides="slides" :actif="defilementActif" :intervalle="intervalle" />
     <div v-else class="absolute inset-0" :style="fondAccent"></div>
 
     <!-- Motif discret uniquement en l'absence de bannière -->
     <div
-      v-if="!banniereUrl"
+      v-if="!slides.length"
       class="pointer-events-none absolute -right-16 -top-10 h-72 w-72 text-gray-900/[0.04] dark:text-white/[0.05]"
       aria-hidden="true"
     >
@@ -27,11 +18,21 @@
 
     <!-- Calques de lisibilité : plus opacides du côté du texte -->
     <div
-      class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FDFCFA]/95 via-[#FDFCFA]/90 to-[#FDFCFA]/80 opacity-100 dark:opacity-0 md:bg-gradient-to-r md:from-[#FDFCFA]/95 md:via-[#FDFCFA]/85 md:to-[#FDFCFA]/75"
+      :class="[
+        'pointer-events-none absolute inset-0 opacity-100 dark:opacity-0',
+        slides.length
+          ? 'bg-gradient-to-b from-[#FDFCFA]/95 via-[#FDFCFA]/80 to-[#FDFCFA]/35 md:bg-gradient-to-r md:from-[#FDFCFA]/95 md:via-[#FDFCFA]/75 md:to-[#FDFCFA]/10'
+          : 'bg-gradient-to-b from-[#FDFCFA]/95 via-[#FDFCFA]/90 to-[#FDFCFA]/80 md:bg-gradient-to-r md:from-[#FDFCFA]/95 md:via-[#FDFCFA]/85 md:to-[#FDFCFA]/75',
+      ]"
       aria-hidden="true"
     ></div>
     <div
-      class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07142B]/90 via-[#0B1B3A]/80 to-[#0B1B3A]/70 opacity-0 dark:opacity-100 md:bg-gradient-to-r md:from-[#07142B]/90 md:via-[#0B1B3A]/80 md:to-[#0B1B3A]/70"
+      :class="[
+        'pointer-events-none absolute inset-0 opacity-0 dark:opacity-100',
+        slides.length
+          ? 'bg-gradient-to-b from-[#07142B]/90 via-[#0B1B3A]/70 to-[#0B1B3A]/30 md:bg-gradient-to-r md:from-[#07142B]/90 md:via-[#0B1B3A]/70 md:to-[#0B1B3A]/10'
+          : 'bg-gradient-to-b from-[#07142B]/90 via-[#0B1B3A]/80 to-[#0B1B3A]/70 md:bg-gradient-to-r md:from-[#07142B]/90 md:via-[#0B1B3A]/80 md:to-[#0B1B3A]/70',
+      ]"
       aria-hidden="true"
     ></div>
 
@@ -193,6 +194,7 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
 import IconChurch from '@/Components/Icons/IconChurch.vue';
+import BanniereDefilante from '@/Components/Public/BanniereDefilante.vue';
 import { accentVars } from '@/Composables/accent';
 
 const props = defineProps({
@@ -216,6 +218,18 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  bannieres: {
+    type: Array,
+    default: () => [],
+  },
+  defilementActif: {
+    type: Boolean,
+    default: true,
+  },
+  intervalle: {
+    type: Number,
+    default: 6,
+  },
   whatsappUrl: {
     type: String,
     default: null,
@@ -223,6 +237,11 @@ const props = defineProps({
 });
 
 const variablesAccent = computed(() => accentVars(props.accentColor));
+
+// Anciennes pages : sans liste, la bannière unique reste affichée.
+const slides = computed(() => (props.bannieres.length
+  ? props.bannieres
+  : (props.banniereUrl ? [{ url: props.banniereUrl, position: 50 }] : [])));
 
 // Sans bannière : dégradé clair dérivé de la couleur d'accent de la paroisse.
 const fondAccent = computed(() => ({

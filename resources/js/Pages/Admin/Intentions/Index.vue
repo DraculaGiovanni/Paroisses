@@ -62,6 +62,9 @@
                                 <Badge :variant="varianteStatut(intention.statut)" size="sm">
                                     {{ intention.statut_label }}
                                 </Badge>
+                                <Badge v-if="intention.paiement_statut !== 'non_requis'" :variant="variantePaiement(intention.paiement_statut)" size="sm">
+                                    {{ formatFcfa(intention.montant) }} · {{ intention.paiement_label }}
+                                </Badge>
                             </div>
 
                             <p class="mt-1 font-mono text-sm tracking-wider text-accent">
@@ -135,6 +138,7 @@ import Badge from '@/Components/UI/Badge.vue';
 import Select from '@/Components/UI/Select.vue';
 import Input from '@/Components/UI/Input.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
+import { formatFcfa } from '@/Composables/formatFcfa';
 
 const props = defineProps({
     intentions: { type: Object, required: true },
@@ -185,6 +189,15 @@ const VARIANTES = {
     refusee: 'danger',
     annulee: 'warning',
 };
+
+const VARIANTES_PAIEMENT = {
+  en_attente: 'warning',
+  preuve_envoyee: 'info',
+  valide: 'success',
+  refuse: 'danger',
+};
+
+const variantePaiement = (statut) => VARIANTES_PAIEMENT[statut] || 'default';
 
 function varianteStatut(statut) {
     return VARIANTES[statut] || 'default';

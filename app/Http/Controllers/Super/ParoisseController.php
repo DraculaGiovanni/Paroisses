@@ -30,8 +30,10 @@ class ParoisseController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data) {
-            $paroisse = Paroisse::create([
+        $localisation = $request->colonnesLocalisation();
+
+        DB::transaction(function () use ($data, $localisation) {
+            $paroisse = Paroisse::create($localisation + [
                 'nom' => $data['nom'],
                 'slug' => Paroisse::uniqueSlug($data['nom']),
                 'diocese' => $data['diocese'] ?? null,

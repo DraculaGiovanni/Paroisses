@@ -46,6 +46,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(AuthRedirect::destination($user));
+        return redirect(AuthRedirect::destination($user))->with('success', 'Votre compte a été créé. Bienvenue !');
     }
 }

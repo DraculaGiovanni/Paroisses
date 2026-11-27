@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\AvecLocalisation;
 use App\Support\AccentColors;
 use App\Support\ColorContrast;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateParoisseRequest extends FormRequest
 {
+    use AvecLocalisation;
+
     public function authorize(): bool
     {
         return $this->user()->can('update', $this->user()->paroisse);
@@ -18,6 +21,7 @@ class UpdateParoisseRequest extends FormRequest
         return [
             'nom' => ['required', 'string', 'max:100'],
             'diocese' => ['nullable', 'string', 'max:100'],
+            'localisation' => ['nullable', 'string', 'max:255', $this->regleLocalisation()],
             'ville' => ['nullable', 'string', 'max:100'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
@@ -32,6 +36,9 @@ class UpdateParoisseRequest extends FormRequest
             ],
             'logo' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:2048'],
             'banniere' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
+            'banniere_position' => ['nullable', 'integer', 'between:0,100'],
+            'bannieres_defilement' => ['sometimes', 'boolean'],
+            'bannieres_intervalle' => ['nullable', 'integer', 'in:4,6,8,10,15'],
             'couleur_principale' => [
                 'nullable',
                 'regex:/^#[0-9A-Fa-f]{6}$/',

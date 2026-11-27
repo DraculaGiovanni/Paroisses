@@ -32,6 +32,30 @@ class PublicParoisseResource extends JsonResource
             'couleur_principale' => $this->couleur_principale,
             'logo_url' => $this->logo_path ? Storage::url($this->logo_path) : null,
             'banniere_url' => $this->banniere_path ? Storage::url($this->banniere_path) : null,
+            'bannieres' => $this->bannieresPubliques(),
+            'bannieres_defilement' => (bool) ($this->bannieres_defilement ?? true),
+            'bannieres_intervalle' => (int) ($this->bannieres_intervalle ?? 6),
         ];
+    }
+
+    /**
+     * Images du défilement : la bannière principale d'abord, puis les supplémentaires,
+     * chacune avec son cadrage vertical (0 = haut, 100 = bas).
+     *
+     * @return list<array{url: string, position: int}>
+     */
+    private function bannieresPubliques(): array
+    {
+        $images = [];
+
+        if ($this->banniere_path) {
+            $images[] = ['url' => Storage::url($this->banniere_path), 'position' => (int) ($this->banniere_position ?? 50)];
+        }
+
+        foreach ($this->bannieres ?? [] as $banniere) {
+            $images[] = ['url' => Storage::url($banniere['chemin']), 'position' => (int) ($banniere['position'] ?? 50)];
+        }
+
+        return $images;
     }
 }

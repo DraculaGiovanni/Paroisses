@@ -13,6 +13,7 @@ enum Permission: string
     case MessagesLire = 'messages.lire';
     case RendezVousGerer = 'rendezvous.gerer';
     case TypesMesseGerer = 'types.messe.gerer';
+    case DonsGerer = 'dons.gerer';
 
     /**
      * @return list<string>

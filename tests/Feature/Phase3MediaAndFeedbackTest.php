@@ -107,7 +107,7 @@ class Phase3MediaAndFeedbackTest extends TestCase
             ->assertOk()->viewData('page')['props'];
         $this->assertCount(1, $propsA['activites']['data']);
         $this->assertSame('annonce.cree', $propsA['activites']['data'][0]['action']);
-        $this->assertGreaterThanOrEqual(1, count($propsA['utilisateurs']));
+        $this->assertGreaterThanOrEqual(1, count($propsA['equipe']));
 
         $superAdmin = User::factory()->create([
             'paroisse_id' => null,
@@ -117,7 +117,7 @@ class Phase3MediaAndFeedbackTest extends TestCase
         $propsSuper = $this->actingAs($superAdmin)->get(route('admin.activites.index'))
             ->assertOk()->viewData('page')['props'];
         $this->assertCount(2, $propsSuper['activites']['data']);
-        $this->assertCount(3, $propsSuper['utilisateurs']);
+        $this->assertCount(2, $propsSuper['equipe']);
 
         $this->actingAs($adminB)->get(route('admin.activites.index'))->assertOk();
     }

@@ -31,9 +31,31 @@ class HoraireController extends Controller
     {
         Gate::authorize('create', Horaire::class);
 
-        Horaire::create($request->validated());
+        $donnees = $request->validated();
+        $jours = array_values(array_unique(array_map('intval', $donnees['jours'] ?? [$donnees['jour_semaine']])));
+        unset($donnees['jours']);
 
-        return back()->with('success', 'Horaire ajouté.');
+        $crees = 0;
+        foreach ($jours as $jour) {
+            $existe = Horaire::query()
+                ->where('jour_semaine', $jour)
+                ->where('type', $donnees['type'])
+                ->where('heure', 'like', $donnees['heure'].'%')
+                ->exists();
+
+            if ($existe) {
+                continue;
+            }
+
+            Horaire::create(['jour_semaine' => $jour] + $donnees);
+            $crees++;
+        }
+
+        return back()->with('success', match (true) {
+            $crees === 0 => 'Ces horaires existent déjà.',
+            $crees === 1 => 'Horaire ajouté.',
+            default => "{$crees} horaires ajoutés.",
+        });
     }
 
     public function update(UpdateHoraireRequest $request, Horaire $horaire)

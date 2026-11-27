@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Events\IntentionMesseCree;
+use App\Http\Requests\Public\EnvoyerPreuveIntentionRequest;
 use App\Http\Requests\Public\StoreIntentionRequest;
 use App\Http\Requests\Public\SuivreIntentionRequest;
 use App\Http\Resources\PublicParoisseResource;
 use App\Jobs\SendNotificationPush;
 use App\Models\IntentionMesse;
+use App\Models\MoyenPaiement;
 use App\Models\Paroisse;
+use App\Models\TarifIntention;
 use App\Models\TypeMesse;
 use App\Support\HoraireOption;
 use App\Support\IntentionCode;
+use App\Support\PreuvePaiement;
 use App\Support\PublicFormToken;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -29,6 +33,8 @@ class PublicIntentionController extends Controller
             'paroisse' => $this->paroisseData($paroisse),
             'types' => IntentionMesse::TYPES + TypeMesse::optionsPourParoisse($paroisse->id),
             'horaires' => HoraireOption::pourParoisse($paroisse->id),
+            'tarifs' => TarifIntention::parTypePourParoisse($paroisse->id),
+            'moyens_paiement' => MoyenPaiement::publicsPourParoisse($paroisse->id),
             'date_min' => Carbon::today('Africa/Porto-Novo')->toDateString(),
             'form_token' => PublicFormToken::issue(),
         ]);
@@ -44,6 +50,10 @@ class PublicIntentionController extends Controller
                 ->exists()
         );
 
+        $montant = TarifIntention::parTypePourParoisse($paroisse->id)[$data['type']] ?? null;
+        $preuve = $montant !== null && $request->hasFile('preuve') ? $request->file('preuve') : null;
+        $cheminPreuve = $preuve !== null ? PreuvePaiement::enregistrer($preuve, $paroisse->id, 'intentions') : null;
+
         try {
             // Le fidèle connecté n'a pas de paroisse : on fournit le tenant
             // explicitement en contournant l'événement de création du trait.
@@ -54,6 +64,13 @@ class PublicIntentionController extends Controller
                 'telephone' => $data['telephone'] ?? null,
                 'type' => $data['type'],
                 'intention' => $data['intention'],
+                'montant' => $montant,
+                'paiement_statut' => $cheminPreuve !== null ? 'preuve_envoyee' : ($montant !== null ? 'en_attente' : 'non_requis'),
+                'preuve_chemin' => $cheminPreuve,
+                'preuve_envoyee_le' => $cheminPreuve !== null ? now() : null,
+                'reference_paiement' => $cheminPreuve !== null ? PreuvePaiement::normaliserReference((string) $data['reference_paiement']) : null,
+                'numero_payeur' => $cheminPreuve !== null ? ($data['numero_payeur'] ?? null) : null,
+                'preuve_hash' => $preuve !== null ? PreuvePaiement::empreinte($preuve) : null,
                 'date_souhaitee' => $data['date_souhaitee'] ?? null,
                 'horaire_id' => $data['horaire_id'] ?? null,
                 'statut' => 'recue',
@@ -79,6 +96,7 @@ class PublicIntentionController extends Controller
 
         return redirect()
             ->route('paroisse.intentions.confirmation', $paroisse)
+            ->with('success', 'Votre demande a bien été envoyée.')
             ->with('intention_code_suivi', $code);
     }
 
@@ -90,9 +108,12 @@ class PublicIntentionController extends Controller
             return redirect()->route('paroisse.intentions.nouvelle', $paroisse);
         }
 
+        $intention = IntentionMesse::forParoisse($paroisse->id)->where('code_suivi', $code)->first();
+
         return Inertia::render('Public/Intentions/Confirmation', [
             'paroisse' => $this->paroisseData($paroisse),
             'code' => $code,
+            'paiement' => $intention ? $this->paiementData($intention, $paroisse) : null,
         ]);
     }
 
@@ -123,6 +144,8 @@ class PublicIntentionController extends Controller
                 'date_programmee' => $intention->date_programmee?->toDateString(),
                 'heure_programmee' => $intention->horaireProgramme?->heure?->format('H:i'),
                 'motif_refus' => $intention->motif_refus,
+                'code_suivi' => $intention->code_suivi,
+                'paiement' => $this->paiementData($intention, $paroisse),
             ];
         }
 
@@ -134,6 +157,72 @@ class PublicIntentionController extends Controller
                 ? 'Aucune demande ne correspond à ce code pour cette paroisse.'
                 : null,
         ]);
+    }
+
+    /**
+     * Reçoit la capture d'écran du paiement Mobile Money ou bancaire.
+     */
+    public function preuve(EnvoyerPreuveIntentionRequest $request, Paroisse $paroisse): RedirectResponse
+    {
+        $code = IntentionCode::normalize((string) $request->validated('code_suivi'));
+
+        $intention = IntentionMesse::forParoisse($paroisse->id)->where('code_suivi', $code)->first();
+
+        if ($intention === null || ! in_array($intention->paiement_statut, ['en_attente', 'refuse'], true)) {
+            return redirect()
+                ->route('paroisse.intentions.suivi', $paroisse)
+                ->withErrors(['preuve' => "Aucun paiement n'est attendu pour cette demande."]);
+        }
+
+        $ancienne = $intention->preuve_chemin;
+        $fichier = $request->file('preuve');
+        $chemin = PreuvePaiement::enregistrer($fichier, $paroisse->id, 'intentions');
+
+        $intention->update([
+            'preuve_chemin' => $chemin,
+            'reference_paiement' => PreuvePaiement::normaliserReference((string) $request->validated('reference_paiement')),
+            'numero_payeur' => $request->validated('numero_payeur'),
+            'preuve_hash' => PreuvePaiement::empreinte($fichier),
+            'preuve_envoyee_le' => now(),
+            'paiement_statut' => 'preuve_envoyee',
+            'paiement_motif_refus' => null,
+        ]);
+        PreuvePaiement::supprimer($ancienne);
+
+        SendNotificationPush::dispatch(
+            $paroisse->id,
+            'Preuve de paiement reçue',
+            'Une demande de messe a une capture de paiement à vérifier.',
+            route('admin.intentions.show', $intention),
+            'preuve-'.$intention->id
+        );
+
+        return redirect()
+            ->route('paroisse.intentions.confirmation', $paroisse)
+            ->with('success', 'Preuve de paiement envoyée : la paroisse va la vérifier.')
+            ->with('intention_code_suivi', $intention->code_suivi);
+    }
+
+    /**
+     * Informations de paiement montrées au demandeur (jamais le chemin du fichier).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function paiementData(IntentionMesse $intention, Paroisse $paroisse): ?array
+    {
+        if ($intention->paiement_statut === 'non_requis' || $intention->montant === null) {
+            return null;
+        }
+
+        return [
+            'montant' => $intention->montant,
+            'statut' => $intention->paiement_statut,
+            'statut_label' => IntentionMesse::PAIEMENT_STATUTS[$intention->paiement_statut] ?? $intention->paiement_statut,
+            'motif_refus' => $intention->paiement_motif_refus,
+            'peut_envoyer' => in_array($intention->paiement_statut, ['en_attente', 'refuse'], true),
+            'moyens' => MoyenPaiement::publicsPourParoisse($paroisse->id),
+            'form_token' => PublicFormToken::issue(),
+        ];
     }
 
     /**

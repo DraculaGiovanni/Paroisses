@@ -1,9 +1,10 @@
 /**
- * Définition unique du menu d'administration, partagée par la sidebar et la
- * navigation mobile (barre du bas + panneau « Plus »).
+ * Définition unique du menu d'administration (sidebar, aussi ouverte en tiroir sur mobile).
  *
- * Chaque entrée porte son libellé, sa route, son icône, sa permission et son
- * périmètre (paroisse ou plateforme) : les deux menus ne peuvent plus diverger.
+ * Chaque entrée porte son libellé, sa route, son icône (une icône par entrée),
+ * sa permission, son périmètre (paroisse ou plateforme) et sa section. L'ordre
+ * de ce tableau est l'ordre d'affichage pour tous les rôles : les entrées non
+ * autorisées disparaissent, et une section vide n'est pas affichée.
  */
 import IconHome from '@/Components/Icons/IconHome.vue';
 import IconActivity from '@/Components/Icons/IconActivity.vue';
@@ -16,8 +17,17 @@ import IconBookOpen from '@/Components/Icons/IconBookOpen.vue';
 import IconUsers from '@/Components/Icons/IconUsers.vue';
 import IconSettings from '@/Components/Icons/IconSettings.vue';
 import IconUser from '@/Components/Icons/IconUser.vue';
-
-export const ENTREES_MOBILE_PRINCIPALES = ['dashboard', 'annonces', 'intentions', 'horaires'];
+import IconCalendar from '@/Components/Icons/IconCalendar.vue';
+import IconCalendarCheck from '@/Components/Icons/IconCalendarCheck.vue';
+import IconStar from '@/Components/Icons/IconStar.vue';
+import IconCollection from '@/Components/Icons/IconCollection.vue';
+import IconClipboardCheck from '@/Components/Icons/IconClipboardCheck.vue';
+import IconTag from '@/Components/Icons/IconTag.vue';
+import IconCash from '@/Components/Icons/IconCash.vue';
+import IconGift from '@/Components/Icons/IconGift.vue';
+import IconDocumentText from '@/Components/Icons/IconDocumentText.vue';
+import IconCoins from '@/Components/Icons/IconCoins.vue';
+import IconCross from '@/Components/Icons/IconCross.vue';
 
 /**
  * @param {object} options
@@ -27,6 +37,8 @@ export const ENTREES_MOBILE_PRINCIPALES = ['dashboard', 'annonces', 'intentions'
  * @param {number} options.intentionsNouvelles
  * @param {number} options.messagesCureNouveaux
  * @param {number} options.rendezVousNouveaux
+ * @param {number} options.donsAVerifier
+ * @param {number} options.sacrementsNouveaux
  */
 export function buildAdminNavigation({
   role = 'secretariat',
@@ -35,6 +47,8 @@ export function buildAdminNavigation({
   intentionsNouvelles = 0,
   messagesCureNouveaux = 0,
   rendezVousNouveaux = 0,
+  donsAVerifier = 0,
+  sacrementsNouveaux = 0,
 } = {}) {
   const superAdmin = role === 'super_admin';
   const admin = role === 'admin';
@@ -48,25 +62,10 @@ export function buildAdminNavigation({
       pattern: 'admin.dashboard',
       icon: IconHome,
       scope: 'plateforme',
+      group: null,
     },
-    {
-      key: 'activites',
-      label: superAdmin ? 'Journal global' : 'Activité',
-      routeName: 'admin.activites.index',
-      pattern: 'admin.activites.*',
-      icon: IconActivity,
-      scope: 'plateforme',
-      adminOnly: true,
-    },
-    {
-      key: 'avis',
-      label: 'Avis',
-      routeName: 'admin.avis.index',
-      pattern: 'admin.avis.*',
-      icon: IconMessageSquareText,
-      scope: 'paroisse',
-      adminOnly: true,
-    },
+
+    // Ce que la paroisse publie
     {
       key: 'annonces',
       label: 'Annonces',
@@ -74,6 +73,7 @@ export function buildAdminNavigation({
       pattern: 'admin.annonces.*',
       icon: IconBullhorn,
       scope: 'paroisse',
+      group: 'Vie de la paroisse',
     },
     {
       key: 'horaires',
@@ -82,6 +82,61 @@ export function buildAdminNavigation({
       pattern: 'admin.horaires.*',
       icon: IconClock,
       scope: 'paroisse',
+      group: 'Vie de la paroisse',
+    },
+    {
+      key: 'calendrier',
+      label: 'Calendrier',
+      routeName: 'admin.calendrier.index',
+      pattern: 'admin.calendrier.*',
+      icon: IconCalendar,
+      scope: 'paroisse',
+      group: 'Vie de la paroisse',
+    },
+    {
+      key: 'liturgie',
+      label: 'Liturgie',
+      routeName: 'admin.liturgie.index',
+      pattern: 'admin.liturgie.*',
+      icon: IconBookOpen,
+      scope: 'paroisse',
+      permission: 'liturgie.gerer',
+      group: 'Vie de la paroisse',
+    },
+
+    // Ce que les fidèles envoient
+    {
+      key: 'intentions',
+      label: 'Intentions',
+      routeName: 'admin.intentions.index',
+      pattern: 'admin.intentions.*',
+      icon: IconHeart,
+      scope: 'paroisse',
+      permission: 'intentions.gerer',
+      badge: intentionsNouvelles,
+      group: 'Fidèles',
+    },
+    {
+      key: 'rendezvous',
+      label: 'Rendez-vous',
+      routeName: 'admin.rendezvous.index',
+      pattern: 'admin.rendezvous.*',
+      icon: IconClipboardCheck,
+      scope: 'paroisse',
+      permission: 'rendezvous.gerer',
+      badge: rendezVousNouveaux,
+      group: 'Fidèles',
+    },
+    {
+      key: 'sacrements',
+      label: 'Sacrements',
+      routeName: 'admin.sacrements.index',
+      pattern: 'admin.sacrements.*',
+      icon: IconCross,
+      scope: 'paroisse',
+      permission: 'sacrements.gerer',
+      badge: sacrementsNouveaux,
+      group: 'Fidèles',
     },
     {
       key: 'messagerie',
@@ -92,80 +147,75 @@ export function buildAdminNavigation({
       scope: 'paroisse',
       permission: 'messages.lire',
       badge: messagesCureNouveaux,
+      group: 'Fidèles',
     },
+    {
+      key: 'avis',
+      label: 'Avis',
+      routeName: 'admin.avis.index',
+      pattern: 'admin.avis.*',
+      icon: IconStar,
+      scope: 'paroisse',
+      adminOnly: true,
+      group: 'Fidèles',
+    },
+
+    // Argent
+    {
+      key: 'dons',
+      label: 'Dons',
+      routeName: 'admin.dons.index',
+      pattern: 'admin.dons.*',
+      icon: IconGift,
+      scope: 'paroisse',
+      permission: 'dons.gerer',
+      badge: donsAVerifier,
+      group: 'Finances',
+    },
+    {
+      key: 'quetes',
+      label: 'Quêtes',
+      routeName: 'admin.quetes.index',
+      pattern: 'admin.quetes.*',
+      icon: IconCoins,
+      scope: 'paroisse',
+      permission: 'quetes.gerer',
+      group: 'Finances',
+    },
+    {
+      key: 'paiements',
+      label: 'Tarifs et paiements',
+      routeName: 'admin.paiements.index',
+      pattern: 'admin.paiements.*',
+      icon: IconCash,
+      scope: 'paroisse',
+      permission: 'intentions.gerer',
+      group: 'Finances',
+    },
+
+    // Réglages de l'organisation
     {
       key: 'creneaux',
       label: 'Créneaux',
       routeName: 'admin.creneaux.index',
       pattern: 'admin.creneaux.*',
-      icon: IconClock,
+      icon: IconCollection,
       scope: 'paroisse',
       permission: 'rendezvous.gerer',
-    },
-    {
-      key: 'rendezvous',
-      label: 'Rendez-vous',
-      routeName: 'admin.rendezvous.index',
-      pattern: 'admin.rendezvous.*',
-      icon: IconUser,
-      scope: 'paroisse',
-      permission: 'rendezvous.gerer',
-      badge: rendezVousNouveaux,
+      group: 'Organisation',
     },
     {
       key: 'types-messe',
       label: 'Types de messe',
       routeName: 'admin.types-messe.index',
       pattern: 'admin.types-messe.*',
-      icon: IconChurch,
+      icon: IconTag,
       scope: 'paroisse',
       permission: 'types.messe.gerer',
+      group: 'Organisation',
     },
-    {
-      key: 'paroisses',
-      label: 'Paroisses',
-      routeName: 'super.paroisses.index',
-      pattern: 'super.paroisses.*',
-      icon: IconChurch,
-      scope: 'plateforme',
-      superOnly: true,
-    },
-    {
-      key: 'contenus',
-      label: 'Contenus',
-      routeName: 'super.contenus.index',
-      pattern: 'super.contenus.*',
-      icon: IconBookOpen,
-      scope: 'plateforme',
-      superOnly: true,
-    },
-    {
-      key: 'intentions',
-      label: 'Intentions',
-      routeName: 'admin.intentions.index',
-      pattern: 'admin.intentions.*',
-      icon: IconHeart,
-      scope: 'paroisse',
-      permission: 'intentions.gerer',
-      badge: intentionsNouvelles,
-    },
-    {
-      key: 'calendrier',
-      label: 'Calendrier',
-      routeName: 'admin.calendrier.index',
-      pattern: 'admin.calendrier.*',
-      icon: IconBookOpen,
-      scope: 'paroisse',
-    },
-    {
-      key: 'liturgie',
-      label: 'Liturgie',
-      routeName: 'admin.liturgie.index',
-      pattern: 'admin.liturgie.*',
-      icon: IconBookOpen,
-      scope: 'paroisse',
-      permission: 'liturgie.gerer',
-    },
+
+    // Administration
     {
       key: 'equipe',
       label: 'Équipe',
@@ -174,6 +224,7 @@ export function buildAdminNavigation({
       icon: IconUsers,
       scope: 'paroisse',
       roles: ['admin'],
+      group: 'Administration',
     },
     {
       key: 'reglages',
@@ -183,6 +234,48 @@ export function buildAdminNavigation({
       icon: IconSettings,
       scope: 'paroisse',
       roles: ['admin'],
+      group: 'Administration',
+    },
+    {
+      key: 'activites',
+      label: superAdmin ? 'Journal global' : 'Activité',
+      routeName: 'admin.activites.index',
+      pattern: 'admin.activites.*',
+      icon: IconActivity,
+      scope: 'plateforme',
+      adminOnly: true,
+      group: 'Administration',
+    },
+    {
+      key: 'paroisses',
+      label: 'Paroisses',
+      routeName: 'super.paroisses.index',
+      pattern: 'super.paroisses.*',
+      icon: IconChurch,
+      scope: 'plateforme',
+      superOnly: true,
+      group: 'Administration',
+    },
+    {
+      key: 'contenus',
+      label: 'Contenus',
+      routeName: 'super.contenus.index',
+      pattern: 'super.contenus.*',
+      icon: IconDocumentText,
+      scope: 'plateforme',
+      superOnly: true,
+      group: 'Administration',
+    },
+
+    // Espace personnel
+    {
+      key: 'agenda',
+      label: 'Mon agenda',
+      routeName: 'agenda.index',
+      pattern: 'agenda.*',
+      icon: IconCalendarCheck,
+      scope: 'plateforme',
+      group: 'Mon espace',
     },
     {
       key: 'profil',
@@ -191,6 +284,7 @@ export function buildAdminNavigation({
       pattern: '*.profile.edit',
       icon: IconUser,
       scope: 'plateforme',
+      group: 'Mon espace',
     },
   ];
 
@@ -219,29 +313,4 @@ export function buildAdminNavigation({
       href: route(item.routeName),
       active: route().current(item.pattern),
     }));
-}
-
-/** Quatre entrées maximum + « Plus » : les autres vont dans le panneau. */
-export function mobilePrimaryItems(items) {
-  const principales = ENTREES_MOBILE_PRINCIPALES
-    .map((key) => items.find((item) => item.key === key))
-    .filter(Boolean);
-
-  for (const item of items) {
-    if (principales.length >= 4) {
-      break;
-    }
-
-    if (!principales.includes(item)) {
-      principales.push(item);
-    }
-  }
-
-  return principales.slice(0, 4);
-}
-
-export function mobileMoreItems(items) {
-  const principales = mobilePrimaryItems(items);
-
-  return items.filter((item) => !principales.includes(item));
 }

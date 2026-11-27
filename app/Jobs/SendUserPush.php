@@ -20,10 +20,11 @@ class SendUserPush implements ShouldQueue
         public readonly string $message,
         public readonly string $url,
         public readonly string $tag,
+        public readonly array $options = [],
     ) {}
 
     public function handle(PushNotificationService $service): void
     {
-        $service->notifyUser($this->userId, $this->titre, $this->message, $this->url, $this->tag);
+        $service->notifyUser($this->userId, $this->titre, $this->message, $this->url, $this->tag, $this->options);
     }
 }

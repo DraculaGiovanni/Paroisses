@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\HoraireResource;
 use App\Models\Annonce;
 use App\Models\Horaire;
+use App\Models\Paroisse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -60,6 +61,11 @@ class DashboardController extends Controller
                 'horaires_actifs' => $horairesActifs,
             ],
             'prochaine_messe' => $prochaineMesse ? HoraireResource::make($prochaineMesse) : null,
+            'carte_paroisses' => Paroisse::query()
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->orderBy('nom')
+                ->get(['nom', 'slug', 'ville', 'latitude', 'longitude']),
         ]);
     }
 }

@@ -35,7 +35,7 @@ class AuthenticatedSessionController extends Controller
         $request->user()->forceFill(['last_login_at' => now()])->save();
         $request->session()->regenerate();
 
-        return redirect()->intended(AuthRedirect::destination($request->user()));
+        return redirect()->intended(AuthRedirect::destination($request->user()))->with('success', 'Connexion réussie. Bienvenue !');
     }
 
     /**
@@ -49,6 +49,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/')->with('success', 'Vous êtes déconnecté. À bientôt !');
     }
 }

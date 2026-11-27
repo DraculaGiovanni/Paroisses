@@ -106,6 +106,10 @@ class ShareInertiaData
                 $intentionsNouvelles = 0;
                 $messagesCureNouveaux = 0;
                 $rendezVousNouveaux = 0;
+                $contactsAAccepter = 0;
+                $paiementsAVerifier = 0;
+                $donsAVerifier = 0;
+                $sacrementsNouveaux = 0;
                 $notificationsNonLues = 0;
 
                 if ($user !== null && $user->paroisse_id !== null) {
@@ -135,7 +139,51 @@ class ShareInertiaData
                                 ->selectRaw('count(*)'),
                             'rendezvous_nouveaux'
                         )
+                        ->selectSub(
+                            fn ($query) => $query->from('conversations')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'en_attente')
+                                ->selectRaw('count(*)'),
+                            'contacts_a_accepter'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('intentions_messe')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('paiement_statut', 'preuve_envoyee')
+                                ->selectRaw('count(*)'),
+                            'paiements_a_verifier'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('dons')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'en_attente')
+                                ->selectRaw('count(*)'),
+                            'dons_a_verifier'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('demandes_sacrement')
+                                ->where('paroisse_id', $user->paroisse_id)
+                                ->where('statut', 'recue')
+                                ->selectRaw('count(*)'),
+                            'sacrements_nouveaux'
+                        )
                         ->first();
+
+                    if ($user->hasPermission(Permission::MessagesLire)) {
+                        $contactsAAccepter = (int) ($compteurs->contacts_a_accepter ?? 0);
+                    }
+
+                    if ($user->hasPermission(Permission::IntentionsGerer)) {
+                        $paiementsAVerifier = (int) ($compteurs->paiements_a_verifier ?? 0);
+                    }
+
+                    if ($user->hasPermission(Permission::DonsGerer)) {
+                        $donsAVerifier = (int) ($compteurs->dons_a_verifier ?? 0);
+                    }
+
+                    if ($user->hasPermission(Permission::SacrementsGerer)) {
+                        $sacrementsNouveaux = (int) ($compteurs->sacrements_nouveaux ?? 0);
+                    }
 
                     if (! $user->isAdmin() && ! $user->hasPermission(Permission::IntentionsGerer)) {
                         $intentionsNouvelles = 0;
@@ -161,6 +209,10 @@ class ShareInertiaData
                     'intentions_nouvelles' => $intentionsNouvelles,
                     'messages_cure_nouveaux' => $messagesCureNouveaux,
                     'rendezvous_nouveaux' => $rendezVousNouveaux,
+                    'contacts_a_accepter' => $contactsAAccepter,
+                    'paiements_a_verifier' => $paiementsAVerifier,
+                    'dons_a_verifier' => $donsAVerifier,
+                    'sacrements_nouveaux' => $sacrementsNouveaux,
                     'notifications_non_lues' => $notificationsNonLues,
                 ];
             },

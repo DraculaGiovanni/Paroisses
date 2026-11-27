@@ -6,7 +6,7 @@
       <template #actions>
         <Button
           variant="primary"
-          @click="showForm = true; editingHoraire = null"
+          @click="ouvrirCreation"
         >
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -38,8 +38,8 @@
               <p v-if="horaire.valide_du || horaire.valide_au" class="text-xs text-gray-500 mt-1">
                 Période : {{ horaire.valide_du || 'sans début' }} – {{ horaire.valide_au || 'sans fin' }}
               </p>
-              <p v-if="horaire.lieu" class="text-sm text-gray-500 mt-1">
-                {{ horaire.lieu }}
+              <p v-if="horaire.langue || horaire.lieu" class="text-sm text-gray-500 mt-1">
+                {{ [horaire.langue, horaire.lieu].filter(Boolean).join(' · ') }}
               </p>
             </div>
             
@@ -73,6 +73,14 @@
             </Button>
             
             <Button
+              variant="ghost"
+              size="sm"
+              @click="dupliquerHoraire(horaire)"
+            >
+              Dupliquer
+            </Button>
+
+            <Button
               variant="danger"
               size="sm"
               @click="deleteHoraire(horaire)"
@@ -92,7 +100,7 @@
       <template #action>
         <Button
           variant="primary"
-          @click="showForm = true"
+          @click="ouvrirCreation"
         >
           Ajouter un horaire
         </Button>
@@ -111,21 +119,37 @@
         />
         
         <Select
+          v-if="editingHoraire"
           v-model.number="form.jour_semaine"
           label="Jour"
-          :options="[
-            { value: 1, label: 'Lundi' },
-            { value: 2, label: 'Mardi' },
-            { value: 3, label: 'Mercredi' },
-            { value: 4, label: 'Jeudi' },
-            { value: 5, label: 'Vendredi' },
-            { value: 6, label: 'Samedi' },
-            { value: 7, label: 'Dimanche' }
-          ]"
+          :options="joursOptions"
           :error="form.errors.jour_semaine"
           required
         />
-        
+
+        <fieldset v-else>
+          <legend class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">Jours (un ou plusieurs)</legend>
+          <div class="mb-2 flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" size="sm" @click="form.jours = [1, 2, 3, 4, 5]">Lundi – Vendredi</Button>
+            <Button type="button" variant="secondary" size="sm" @click="form.jours = [1, 2, 3, 4, 5, 6]">Lundi – Samedi</Button>
+            <Button type="button" variant="secondary" size="sm" @click="form.jours = [1, 2, 3, 4, 5, 6, 7]">Tous les jours</Button>
+            <Button type="button" variant="ghost" size="sm" @click="form.jours = []">Effacer</Button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
+            <label
+              v-for="jour in joursOptions"
+              :key="jour.value"
+              class="flex min-h-11 items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+            >
+              <input v-model="form.jours" type="checkbox" :value="jour.value" class="rounded border-cream-300 text-accent focus:ring-accent" />
+              {{ jour.label }}
+            </label>
+          </div>
+          <p v-if="form.errors.jours || form.errors.jour_semaine" class="mt-1.5 text-sm text-red-600">
+            {{ form.errors.jours || form.errors.jour_semaine }}
+          </p>
+        </fieldset>
+
         <Input
           v-model="form.heure"
           type="time"
@@ -156,6 +180,19 @@
           />
         </div>
         
+        <div>
+          <Input
+            v-model="form.langue"
+            label="Langue (optionnel)"
+            list="langues-suggerees"
+            :error="form.errors.langue"
+            placeholder="Ex: Français, Fongbé"
+          />
+          <datalist id="langues-suggerees">
+            <option v-for="langue in LANGUES" :key="langue" :value="langue" />
+          </datalist>
+        </div>
+
         <Input
           v-model="form.lieu"
           label="Lieu (optionnel)"
@@ -225,16 +262,21 @@ const showForm = ref(false);
 const editingHoraire = ref(null);
 const confirmDialog = ref({ show: false, title: '', message: '', onConfirm: () => {} });
 
+const LANGUES = ['Français', 'Fongbé', 'Anglais', 'Latin', 'Yoruba', 'Goun'];
 const JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+const joursOptions = JOURS.slice(1).map((label, index) => ({ value: index + 1, label }));
 
 const form = useForm({
   type: 'messe',
   jour_semaine: 7,
+  jours: [7],
   heure: '10:00',
   heure_fin: '',
   valide_du: '',
   valide_au: '',
   lieu: '',
+  langue: '',
   note: '',
   actif: true,
 });
@@ -248,6 +290,32 @@ const editHoraire = (horaire) => {
   form.valide_du = horaire.valide_du || '';
   form.valide_au = horaire.valide_au || '';
   form.lieu = horaire.lieu || '';
+  form.langue = horaire.langue || '';
+  form.note = horaire.note || '';
+  form.actif = horaire.actif;
+  showForm.value = true;
+};
+
+const ouvrirCreation = () => {
+  editingHoraire.value = null;
+  form.reset();
+  form.clearErrors();
+  showForm.value = true;
+};
+
+// Prépare une création à partir d'un horaire existant : on choisit les autres jours.
+const dupliquerHoraire = (horaire) => {
+  editingHoraire.value = null;
+  form.clearErrors();
+  form.type = horaire.type;
+  form.jour_semaine = horaire.jour_semaine;
+  form.jours = [];
+  form.heure = horaire.heure;
+  form.heure_fin = horaire.heure_fin || '';
+  form.valide_du = horaire.valide_du || '';
+  form.valide_au = horaire.valide_au || '';
+  form.lieu = horaire.lieu || '';
+  form.langue = horaire.langue || '';
   form.note = horaire.note || '';
   form.actif = horaire.actif;
   showForm.value = true;
@@ -260,7 +328,10 @@ const submitForm = () => {
     
   const method = editingHoraire.value ? 'put' : 'post';
   
-  form[method](url, {
+  form.transform((data) => {
+    const { jours, ...reste } = data;
+    return editingHoraire.value ? reste : { ...reste, jours };
+  })[method](url, {
     onSuccess: () => {
       showForm.value = false;
       form.reset();

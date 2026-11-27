@@ -8,10 +8,14 @@ use App\Models\Horaire;
 use App\Models\IntentionMesse;
 use App\Models\TypeMesse;
 use App\Support\HoraireOption;
+use App\Support\PreuvePaiement;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,6 +76,17 @@ class IntentionController extends Controller
                 'motif_refus' => $intention->motif_refus,
                 'traitee_par' => $intention->traiteePar?->name,
                 'created_at' => $intention->created_at?->toIso8601String(),
+                'paiement' => [
+                    'montant' => $intention->montant,
+                    'statut' => $intention->paiement_statut,
+                    'statut_label' => IntentionMesse::PAIEMENT_STATUTS[$intention->paiement_statut] ?? $intention->paiement_statut,
+                    'a_preuve' => $intention->preuve_chemin !== null,
+                    'reference' => $intention->reference_paiement,
+                    'numero_payeur' => $intention->numero_payeur,
+                    'preuve_envoyee_le' => $intention->preuve_envoyee_le?->toIso8601String(),
+                    'verifie_le' => $intention->paiement_verifie_le?->toIso8601String(),
+                    'motif_refus' => $intention->paiement_motif_refus,
+                ],
             ],
             'transitions' => collect($intention->transitionsDisponibles())
                 ->map(fn (string $statut): array => [
@@ -92,6 +107,14 @@ class IntentionController extends Controller
 
         $data = $request->validated();
         $statut = $data['statut'];
+
+        // Une demande avec offrande n'avance qu'une fois le paiement vérifié par la paroisse.
+        if (in_array($statut, ['confirmee', 'programmee'], true)
+            && ! in_array($intention->paiement_statut, ['non_requis', 'valide'], true)) {
+            throw ValidationException::withMessages([
+                'statut' => 'Validez d’abord le paiement de l’offrande avant de confirmer ou programmer cette demande.',
+            ]);
+        }
 
         $attributs = [
             'statut' => $statut,
@@ -115,6 +138,60 @@ class IntentionController extends Controller
         $intention->update($attributs);
 
         return back()->with('success', 'Statut de la demande mis à jour.');
+    }
+
+    /**
+     * Valide le paiement (preuve reçue, ou offrande remise autrement) ou refuse la preuve.
+     */
+    public function decisionPaiement(Request $request, IntentionMesse $intention): RedirectResponse
+    {
+        Gate::authorize('update', $intention);
+
+        $donnees = $request->validate([
+            'decision' => ['required', Rule::in(['valider', 'refuser'])],
+            'motif_refus' => ['nullable', 'required_if:decision,refuser', 'string', 'max:200'],
+            'releve_verifie' => $request->input('decision') === 'valider' && $intention->paiement_statut === 'preuve_envoyee'
+                ? ['required', 'accepted']
+                : ['nullable'],
+        ], [
+            'motif_refus.required_if' => 'Indiquez pourquoi la preuve est refusée.',
+            'releve_verifie.required' => 'Confirmez que vous avez retrouvé cette transaction sur le relevé de la paroisse.',
+            'releve_verifie.accepted' => 'Confirmez que vous avez retrouvé cette transaction sur le relevé de la paroisse.',
+        ]);
+
+        if ($intention->paiement_statut === 'non_requis') {
+            return back()->withErrors(['decision' => "Aucune offrande n'est demandée pour cette demande."]);
+        }
+
+        if ($donnees['decision'] === 'refuser' && $intention->paiement_statut !== 'preuve_envoyee') {
+            return back()->withErrors(['decision' => "Il n'y a aucune preuve à refuser."]);
+        }
+
+        $valider = $donnees['decision'] === 'valider';
+
+        $intention->update([
+            'paiement_statut' => $valider ? 'valide' : 'refuse',
+            'paiement_motif_refus' => $valider ? null : $donnees['motif_refus'],
+            'paiement_verifie_le' => now(),
+            'paiement_verifie_par' => $request->user()->id,
+        ]);
+
+        return back()->with('success', $valider ? 'Paiement validé.' : 'Preuve refusée : le demandeur peut en envoyer une autre.');
+    }
+
+    public function preuve(IntentionMesse $intention): HttpResponse
+    {
+        Gate::authorize('view', $intention);
+
+        $preuve = PreuvePaiement::lire($intention->preuve_chemin);
+        abort_if($preuve === null, 404);
+
+        return response($preuve['contenu'], 200, [
+            'Content-Type' => $preuve['mime'],
+            'Content-Disposition' => 'inline',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function feuille(Request $request): Response
@@ -176,6 +253,9 @@ class IntentionController extends Controller
             'date_souhaitee' => $intention->date_souhaitee?->toDateString(),
             'statut' => $intention->statut,
             'statut_label' => IntentionMesse::STATUTS[$intention->statut] ?? $intention->statut,
+            'montant' => $intention->montant,
+            'paiement_statut' => $intention->paiement_statut,
+            'paiement_label' => IntentionMesse::PAIEMENT_STATUTS[$intention->paiement_statut] ?? $intention->paiement_statut,
             'date_programmee' => $intention->date_programmee?->toDateString(),
             'horaire_programme' => $this->horaireLabel($intention->horaireProgramme),
             'created_at' => $intention->created_at?->toIso8601String(),

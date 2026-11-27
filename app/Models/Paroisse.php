@@ -13,12 +13,16 @@ class Paroisse extends Model
 
     protected $fillable = [
         'nom', 'slug', 'diocese', 'ville', 'adresse', 'latitude', 'longitude', 'telephone',
-        'email', 'whatsapp_channel_url', 'logo_path', 'banniere_path', 'couleur_principale',
+        'email', 'whatsapp_channel_url', 'logo_path', 'banniere_path', 'bannieres', 'banniere_position', 'bannieres_defilement', 'bannieres_intervalle', 'couleur_principale',
     ];
 
     protected function casts(): array
     {
         return [
+            'bannieres' => 'array',
+            'banniere_position' => 'integer',
+            'bannieres_defilement' => 'boolean',
+            'bannieres_intervalle' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
         ];

@@ -70,4 +70,33 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_an_unknown_address_gets_the_same_answer_as_a_known_one(): void
+    {
+        Notification::fake();
+
+        $this->post('/forgot-password', ['email' => 'inconnu@example.com'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', __('passwords.sent'));
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_authentication_messages_are_translated_not_raw_keys(): void
+    {
+        $this->assertStringNotContainsString('passwords.', __('passwords.user'));
+        $this->assertStringNotContainsString('auth.', __('auth.failed'));
+        $this->assertStringNotContainsString('passwords.', __('passwords.token'));
+        $this->assertStringNotContainsString('passwords.', __('passwords.throttled'));
+    }
+
+    public function test_a_mail_server_failure_is_reported_politely(): void
+    {
+        $user = User::factory()->create();
+
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('Connection refused'));
+
+        $this->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHasErrors(['email' => __('passwords.envoi_impossible')]);
+    }
 }

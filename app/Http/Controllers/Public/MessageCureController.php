@@ -4,26 +4,19 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StoreMessageCureRequest;
-use App\Http\Resources\PublicParoisseResource;
 use App\Models\ConversationMessage;
 use App\Models\Paroisse;
 use App\Services\MessagerieService;
-use App\Support\CureContact;
-use App\Support\PublicFormToken;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class MessageCureController extends Controller
 {
-    public function create(Request $request, Paroisse $paroisse): Response
+    /**
+     * Plus de page intermédiaire : « Écrire au curé » ouvre directement la conversation.
+     */
+    public function create(Paroisse $paroisse): RedirectResponse
     {
-        return Inertia::render('Public/MessageCure/Create', [
-            'paroisse' => PublicParoisseResource::make($paroisse)->resolve($request),
-            'form_token' => PublicFormToken::issue(),
-            'cure_whatsapp_url' => CureContact::whatsappUrl($paroisse->id),
-        ]);
+        return redirect()->route('compte.messages', ['paroisse' => $paroisse->slug]);
     }
 
     /**

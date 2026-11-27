@@ -102,8 +102,8 @@ const statusVariant = {
       </header>
 
       <div class="mt-6">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-700 dark:text-gold-300">Rendez-vous</p>
-        <h1 class="mt-3 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">Rencontrer le curé</h1>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-700 dark:text-gold-300">Rencontrer le curé</p>
+        <h1 class="mt-3 font-display text-3xl text-gray-900 dark:text-white sm:text-4xl">Prendre rendez-vous</h1>
         <p class="mt-3 max-w-2xl text-sm leading-relaxed text-gray-600 dark:text-gray-400">
           Choisissez un créneau et envoyez votre demande. Plusieurs fidèles peuvent demander le même moment :
           le curé valide une seule demande. Vous pouvez préciser un motif, sans obligation.

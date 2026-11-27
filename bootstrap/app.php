@@ -14,6 +14,8 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -46,6 +48,18 @@ return Application::configure(basePath: dirname(__DIR__))
             return Limit::perMinutes(10, 10)->by($request->ip());
         });
 
+        RateLimiter::for('intentions.preuve', function (Request $request): Limit {
+            return Limit::perHour(10)->by($request->ip());
+        });
+
+        RateLimiter::for('sacrements.creation', function (Request $request): Limit {
+            return Limit::perHour(5)->by($request->ip());
+        });
+
+        RateLimiter::for('dons.creation', function (Request $request): Limit {
+            return Limit::perHour(10)->by($request->ip());
+        });
+
         RateLimiter::for('avis.creation', function (Request $request): Limit {
             return Limit::perHour(3)->by($request->ip());
         });
@@ -56,6 +70,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         RateLimiter::for('inscription.creation', function (Request $request): Limit {
             return Limit::perHour(5)->by($request->ip());
+        });
+
+        RateLimiter::for('reminders.cron', function (Request $request): Limit {
+            return Limit::perMinute(20)->by($request->ip());
         });
 
         RateLimiter::for('rendezvous.creation', function (Request $request): Limit {
@@ -70,6 +88,24 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Pages d'erreur à l'image de l'application (404, accès refusé, session expirée, panne).
+        // En développement, les pannes gardent la page de diagnostic de Laravel.
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            $statut = $response->getStatusCode();
+
+            if ($request->expectsJson() || app()->runningUnitTests() || ! in_array($statut, [403, 404, 419, 429, 500, 503], true)) {
+                return $response;
+            }
+
+            if ($statut >= 500 && config('app.debug')) {
+                return $response;
+            }
+
+            return Inertia::render('Erreur', ['statut' => $statut])
+                ->toResponse($request)
+                ->setStatusCode($statut);
+        });
 
         $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
             if (

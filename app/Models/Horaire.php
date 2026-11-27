@@ -35,6 +35,7 @@ class Horaire extends Model
         'type',
         'heure',
         'lieu',
+        'langue',
         'note',
         'actif',
         'heure_fin',

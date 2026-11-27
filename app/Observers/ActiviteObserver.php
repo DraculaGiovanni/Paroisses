@@ -52,6 +52,10 @@ class ActiviteObserver
 
         $action = $this->action($model, $event);
 
+        if ($model instanceof User && $event === 'updated') {
+            $action = $this->actionUtilisateur($model);
+        }
+
         if ($action === null) {
             return;
         }
@@ -73,6 +77,18 @@ class ActiviteObserver
             'cible_type' => class_basename($model),
             'cible_id' => $model->getKey(),
         ]);
+    }
+
+    /** Distingue bannissement, rôle et mot de passe ; ignore les mises à jour techniques. */
+    private function actionUtilisateur(User $utilisateur): ?string
+    {
+        return match (true) {
+            $utilisateur->wasChanged('actif') => $utilisateur->actif ? 'utilisateur.reactive' : 'utilisateur.banni',
+            $utilisateur->wasChanged('role') => 'utilisateur.role_modifie',
+            $utilisateur->wasChanged('password') => 'utilisateur.mdp_reinitialise',
+            $utilisateur->wasChanged('permissions') => 'utilisateur.modifie',
+            default => null,
+        };
     }
 
     private function action(Model $model, string $event): ?string
@@ -101,7 +117,7 @@ class ActiviteObserver
             $model instanceof User => [
                 'created' => 'utilisateur.cree',
                 'updated' => 'utilisateur.modifie',
-                'deleted' => null,
+                'deleted' => 'utilisateur.supprime',
             ],
             $model instanceof Creneau => [
                 'created' => 'creneau.cree',

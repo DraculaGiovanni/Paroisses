@@ -213,7 +213,7 @@ function weight(day) {
 function cellClasses(day) {
   const heavy = weight(day) >= 2;
   return [
-    'group relative flex min-h-[5.5rem] w-full flex-col items-stretch gap-1 rounded-xl border p-2 text-left transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+    'group relative flex min-h-[max(5.5rem,calc((100vh-24rem)/6))] w-full flex-col items-stretch gap-1 rounded-xl border p-2 text-left transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
     day.date === today.value
       ? 'border-accent bg-accent-soft ring-2 ring-accent dark:bg-gray-800'
       : heavy
@@ -345,7 +345,7 @@ const selectedReadingsUrl = computed(() =>
       Le calendrier détaillé n'a pas encore été importé : les couleurs affichées sont calculées automatiquement.
     </p>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div :class="['min-w-0 transition-opacity duration-300', loading ? 'opacity-60' : 'opacity-100']">
         <Transition :name="`mois-${direction}`" mode="out-in">
           <div :key="`${year}-${month}`">

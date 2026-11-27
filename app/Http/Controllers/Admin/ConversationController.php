@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Messagerie\StoreConversationMessageRequest;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\MessageCure;
 use App\Models\User;
@@ -34,11 +35,17 @@ class ConversationController extends Controller
         $derniers = ConversationMessage::query()->whereIn('id', $resume->pluck('dernier_id'))->get()->keyBy('id');
         $fideles = User::query()->whereIn('id', $resume->pluck('fidele_id'))->get(['id', 'name'])->keyBy('id');
 
-        $conversations = $resume->through(function ($ligne) use ($derniers, $fideles, $messagerie): array {
+        $statuts = Conversation::query()
+            ->where('paroisse_id', $paroisseId)
+            ->whereIn('fidele_id', $resume->pluck('fidele_id'))
+            ->pluck('statut', 'fidele_id');
+
+        $conversations = $resume->through(function ($ligne) use ($derniers, $fideles, $messagerie, $statuts): array {
             $dernier = $derniers[$ligne->dernier_id];
 
             return [
                 'fidele_id' => (int) $ligne->fidele_id,
+                'statut' => $statuts[$ligne->fidele_id] ?? Conversation::ACCEPTEE,
                 'nom' => $fideles[$ligne->fidele_id]->name ?? 'Fidèle',
                 'non_lus' => (int) $ligne->non_lus,
                 'apercu' => $dernier->estSupprime() ? 'Message supprimé' : $messagerie->apercu($dernier),
@@ -63,8 +70,13 @@ class ConversationController extends Controller
 
         $messagerie->marquerLus($paroisseId, $fidele->id, ConversationMessage::SENS_CURE);
 
+        $statut = $messagerie->statut($paroisseId, $fidele->id);
+
         return Inertia::render('Admin/Messagerie/Show', [
             'fidele' => ['id' => $fidele->id, 'name' => $fidele->name],
+            'statut' => $statut,
+            'peut_ecrire' => $statut === Conversation::ACCEPTEE,
+            'decision_url' => route('admin.messagerie.decision', $fidele->id),
             'messages' => $messagerie->fil($paroisseId, $fidele->id, ConversationMessage::SENS_CURE, $fidele->name),
             'interlocuteur' => $fidele->name,
             'envoi_url' => route('admin.messagerie.store', $fidele->id),
@@ -101,6 +113,24 @@ class ConversationController extends Controller
         return back();
     }
 
+    /**
+     * Le curé accepte (échanges libres) ou refuse la demande de contact d'un fidèle.
+     */
+    public function decision(Request $request, User $fidele, MessagerieService $messagerie): RedirectResponse
+    {
+        Gate::authorize('viewAny', MessageCure::class);
+        $paroisseId = $this->paroisseId($request);
+
+        $donnees = $request->validate(['decision' => ['required', 'in:accepter,refuser']]);
+
+        abort_unless(Conversation::query()->where('paroisse_id', $paroisseId)->where('fidele_id', $fidele->id)->exists(), 404);
+
+        $accepte = $donnees['decision'] === 'accepter';
+        $messagerie->decider($paroisseId, $fidele->id, $accepte, $request->user());
+
+        return back()->with('success', $accepte ? 'Demande acceptée : '.$fidele->name.' est prévenu et vous pouvez lui répondre.' : 'Demande refusée.');
+    }
+
     public function destroy(Request $request, ConversationMessage $message, MessagerieService $messagerie): RedirectResponse
     {
         Gate::authorize('viewAny', MessageCure::class);
@@ -113,7 +143,7 @@ class ConversationController extends Controller
 
         $messagerie->supprimer($message);
 
-        return back();
+        return back()->with('success', 'Message supprimé.');
     }
 
     private function paroisseId(Request $request): int

@@ -42,6 +42,14 @@ class IntentionMesse extends Model
         'annulee' => [],
     ];
 
+    public const PAIEMENT_STATUTS = [
+        'non_requis' => 'Aucune offrande demandée',
+        'en_attente' => 'Paiement attendu',
+        'preuve_envoyee' => 'Preuve à vérifier',
+        'valide' => 'Paiement validé',
+        'refuse' => 'Preuve refusée',
+    ];
+
     public const NOM_ANONYME = 'Demandeur anonymisé';
 
     protected $table = 'intentions_messe';
@@ -53,6 +61,16 @@ class IntentionMesse extends Model
         'telephone',
         'type',
         'intention',
+        'montant',
+        'paiement_statut',
+        'preuve_chemin',
+        'reference_paiement',
+        'numero_payeur',
+        'preuve_hash',
+        'preuve_envoyee_le',
+        'paiement_verifie_le',
+        'paiement_verifie_par',
+        'paiement_motif_refus',
         'date_souhaitee',
         'horaire_id',
         'statut',
@@ -67,6 +85,9 @@ class IntentionMesse extends Model
         return [
             'date_souhaitee' => 'date',
             'date_programmee' => 'date',
+            'montant' => 'integer',
+            'preuve_envoyee_le' => 'datetime',
+            'paiement_verifie_le' => 'datetime',
         ];
     }
 

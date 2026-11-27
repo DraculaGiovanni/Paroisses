@@ -409,6 +409,30 @@ La source (AELF) est toujours mentionnée et les textes ne sont affichés que su
 Prières, mystères du chapelet et pages pédagogiques sont dans la table `contenus` (texte de départ : `database/content/catholique.php`)
 et se modifient dans l'espace super admin : `/super/contenus`.
 
+### Agenda personnel et rappels
+
+La page « Mon agenda » (`/agenda`) réunit, pour chaque profil, ses tâches privées et ses rendez-vous.
+Chaque tâche et chaque rendez-vous validé génère un rappel avant l'heure (15 min pour un rendez-vous, 0/5/15/30/60 min au choix pour une tâche) et une alarme à l'heure.
+
+**L'envoi des rappels dépend d'un appel régulier.** InfinityFree n'offre ni terminal, ni cron, ni worker : un service gratuit externe doit appeler l'application chaque minute.
+
+1. Générez un jeton secret (sur votre poste) : `php -r "echo bin2hex(random_bytes(32));"`
+2. Dans le fichier `.env` du serveur, ajoutez `REMINDERS_CRON_TOKEN=<le jeton>`. Sans jeton, la route répond 403.
+3. Créez un compte gratuit sur un service de tâches planifiées (par exemple cron-job.org).
+4. Créez une tâche :
+   - URL : `https://votre-domaine/rappels/cron`
+   - Fréquence : **chaque minute** (`* * * * *`), fuseau Africa/Porto-Novo
+   - En-tête HTTP : `Authorization: Bearer <le jeton>` (ou `X-Cron-Token: <le jeton>`).
+     Si le service ne permet pas d'en-têtes, utilisez `https://votre-domaine/rappels/cron?token=<le jeton>` (le jeton apparaîtra alors dans les journaux du service).
+5. Testez : l'appel doit répondre `200` avec `{"envoyes":0,"ignores":0,"verrouille":false}`. Un mauvais jeton répond `403`.
+6. Alerte conseillée : activez dans le service l'e-mail en cas d'échec.
+
+Bon à savoir :
+- La route est limitée à 20 appels par minute et par adresse IP ; les exécutions simultanées sont écartées par un verrou.
+- Un rappel manqué est rattrapé pendant 10 minutes, jamais deux fois. Au-delà, il est abandonné.
+- Sur un serveur avec cron : `php artisan reminders:dispatch` (déjà planifiée chaque minute dans `routes/console.php`).
+- **Son d'alarme** : il ne sonne que lorsque l'application est ouverte dans un navigateur (et après un clic sur « Activer les sons »). Page fermée, le rappel arrive par notification Web Push (vibration, notification persistante) si l'appareil est abonné aux notifications.
+
 ## Support
 
 Pour toute question ou problème:

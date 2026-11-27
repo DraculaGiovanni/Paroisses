@@ -152,7 +152,7 @@ class PublicParoisseController extends Controller
     {
         $horaires = Horaire::forParoisse($paroisse->id)
             ->actifs()
-            ->select(['id', 'type', 'jour_semaine', 'heure', 'heure_fin', 'valide_du', 'valide_au', 'lieu', 'note', 'actif'])
+            ->select(['id', 'type', 'jour_semaine', 'heure', 'heure_fin', 'valide_du', 'valide_au', 'lieu', 'langue', 'note', 'actif'])
             ->orderBy('jour_semaine')
             ->orderBy('heure')
             ->get();

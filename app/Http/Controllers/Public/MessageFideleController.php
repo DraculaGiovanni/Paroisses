@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Messagerie\StoreConversationMessageRequest;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
@@ -39,8 +40,12 @@ class MessageFideleController extends Controller
             $messages = $messagerie->fil($paroisse->id, $user->id, ConversationMessage::SENS_FIDELE, $user->name);
         }
 
+        $statut = $paroisse !== null ? $messagerie->statut($paroisse->id, $user->id) : null;
+
         return Inertia::render('Fidele/Messages', [
             'messages' => $messages,
+            'statut' => $statut,
+            'peut_ecrire' => $paroisse !== null && in_array($statut, [null, Conversation::ACCEPTEE], true),
             'paroisse_active' => $paroisse ? ['nom' => $paroisse->nom, 'slug' => $paroisse->slug] : null,
             'autres_conversations' => $conversations
                 ->filter(fn (array $conversation): bool => $conversation['slug'] !== $paroisse?->slug)
@@ -63,6 +68,11 @@ class MessageFideleController extends Controller
 
         if ($paroisse === null) {
             return back()->with('error', 'Choisissez d’abord votre paroisse pour écrire au curé.');
+        }
+
+        // Écrire à un curé qu'on ne suivait pas encore : cette paroisse devient la sienne.
+        if ($user->paroisse_suivie_id === null) {
+            $user->forceFill(['paroisse_suivie_id' => $paroisse->id])->save();
         }
 
         $messagerie->envoyer(
@@ -89,7 +99,7 @@ class MessageFideleController extends Controller
 
         $messagerie->supprimer($message);
 
-        return back();
+        return back()->with('success', 'Message supprimé.');
     }
 
     /**
@@ -134,7 +144,8 @@ class MessageFideleController extends Controller
         if (is_string($demandee) && $demandee !== '') {
             $paroisse = Paroisse::query()->where('slug', $demandee)->first();
 
-            if ($paroisse !== null && ($paroisse->id === $suivie?->id || $conversations->contains('id', $paroisse->id))) {
+            // Une paroisse demandée explicitement (lien « Écrire au curé ») ouvre une nouvelle demande.
+            if ($paroisse !== null) {
                 return $paroisse;
             }
         }

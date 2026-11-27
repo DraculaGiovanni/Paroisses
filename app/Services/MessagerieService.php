@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Events\NotificationFideleCree;
 use App\Jobs\SendNotificationPush;
 use App\Jobs\SendUserPush;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
@@ -39,6 +40,8 @@ class MessagerieService
         ?int $duree = null,
         ?int $reponseAId = null,
     ): ConversationMessage {
+        $this->verifierDroitEcriture($sens, $paroisseId, $fideleId);
+
         if ($reponseAId !== null) {
             $existe = ConversationMessage::query()
                 ->conversation($paroisseId, $fideleId)
@@ -83,6 +86,108 @@ class MessagerieService
         $this->notifier($message);
 
         return $message;
+    }
+
+    /**
+     * État de la conversation : null s'il n'y a encore rien, « acceptee » pour une
+     * conversation ouverte avant la règle d'acceptation (messages sans demande enregistrée).
+     */
+    public function statut(int $paroisseId, int $fideleId): ?string
+    {
+        $statut = Conversation::query()->where('paroisse_id', $paroisseId)->where('fidele_id', $fideleId)->value('statut');
+
+        if ($statut !== null) {
+            return $statut;
+        }
+
+        return ConversationMessage::query()->conversation($paroisseId, $fideleId)->exists() ? Conversation::ACCEPTEE : null;
+    }
+
+    /**
+     * Règle d'acceptation : le fidèle n'a droit qu'à un message tant que le curé n'a pas
+     * accepté ; le curé ne répond qu'après avoir accepté.
+     *
+     * @throws ValidationException
+     */
+    private function verifierDroitEcriture(string $sens, int $paroisseId, int $fideleId): void
+    {
+        $statut = $this->statut($paroisseId, $fideleId);
+
+        if ($sens === ConversationMessage::SENS_CURE) {
+            if ($statut !== Conversation::ACCEPTEE) {
+                throw ValidationException::withMessages([
+                    'corps' => 'Acceptez d’abord la demande de ce fidèle avant de lui répondre.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($statut === null) {
+            Conversation::query()->firstOrCreate(
+                ['paroisse_id' => $paroisseId, 'fidele_id' => $fideleId],
+                ['statut' => Conversation::EN_ATTENTE],
+            );
+
+            return;
+        }
+
+        if ($statut === Conversation::EN_ATTENTE) {
+            throw ValidationException::withMessages([
+                'corps' => 'Vous avez déjà envoyé un message : le curé doit l’accepter avant que vous puissiez en envoyer d’autres. Vous serez notifié.',
+            ]);
+        }
+
+        if ($statut === Conversation::REFUSEE) {
+            throw ValidationException::withMessages([
+                'corps' => 'Le curé n’a pas pu donner suite à votre demande de contact.',
+            ]);
+        }
+    }
+
+    /**
+     * Le curé accepte ou refuse la demande d'un fidèle ; celui-ci est notifié.
+     */
+    public function decider(int $paroisseId, int $fideleId, bool $accepte, User $decideur): Conversation
+    {
+        $conversation = Conversation::query()->where('paroisse_id', $paroisseId)->where('fidele_id', $fideleId)->firstOrFail();
+
+        if ($conversation->statut !== Conversation::EN_ATTENTE) {
+            throw ValidationException::withMessages(['decision' => 'Cette demande a déjà reçu une réponse.']);
+        }
+
+        $conversation->update([
+            'statut' => $accepte ? Conversation::ACCEPTEE : Conversation::REFUSEE,
+            'decide_le' => now(),
+            'decide_par' => $decideur->id,
+        ]);
+
+        $slug = Paroisse::query()->whereKey($paroisseId)->value('slug');
+        $url = route('compte.messages', $slug ? ['paroisse' => $slug] : []);
+
+        if ($accepte) {
+            // Comme à la première réponse du curé : la paroisse devient celle du fidèle.
+            User::query()->whereKey($fideleId)->whereNull('paroisse_suivie_id')->update(['paroisse_suivie_id' => $paroisseId]);
+        }
+
+        $titre = $accepte ? 'Votre demande a été acceptée' : 'Demande de contact';
+        $message = $accepte
+            ? 'Le curé a accepté votre message. Vous pouvez maintenant lui écrire librement.'
+            : 'Le curé n’a pas pu donner suite à votre message.';
+
+        $notification = NotificationFidele::withoutEvents(fn () => NotificationFidele::create([
+            'paroisse_id' => $paroisseId,
+            'user_id' => $fideleId,
+            'type' => $accepte ? 'message_cure_acceptation' : 'message_cure_refus',
+            'titre' => $titre,
+            'message' => $message,
+            'donnees' => ['urls' => ['message' => $url]],
+        ]));
+
+        NotificationFideleCree::dispatch($notification);
+        SendUserPush::dispatch($fideleId, $titre, $message, $url, 'conversation-'.$paroisseId);
+
+        return $conversation;
     }
 
     /**
@@ -180,10 +285,10 @@ class MessagerieService
         $legende = $message->corps !== null ? Str::limit(Str::squish($message->corps), 120) : null;
 
         return match ($message->type) {
-            'audio' => '🎤 Message vocal'.($message->duree ? ' ('.intdiv($message->duree, 60).':'.str_pad((string) ($message->duree % 60), 2, '0', STR_PAD_LEFT).')' : ''),
-            'image' => '📷 Photo'.($legende ? ' · '.$legende : ''),
-            'video' => '🎥 Vidéo'.($legende ? ' · '.$legende : ''),
-            'document' => '📎 '.($message->fichier_nom ?? 'Document').($legende ? ' · '.$legende : ''),
+            'audio' => 'Message vocal'.($message->duree ? ' ('.intdiv($message->duree, 60).':'.str_pad((string) ($message->duree % 60), 2, '0', STR_PAD_LEFT).')' : ''),
+            'image' => 'Photo'.($legende ? ' · '.$legende : ''),
+            'video' => 'Vidéo'.($legende ? ' · '.$legende : ''),
+            'document' => 'Pièce jointe : '.($message->fichier_nom ?? 'Document').($legende ? ' · '.$legende : ''),
             default => $legende ?? '',
         };
     }

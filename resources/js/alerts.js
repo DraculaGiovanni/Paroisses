@@ -55,6 +55,10 @@ const LIBELLES_COMPTEURS = {
     intentions_nouvelles: ['Nouvelle demande de messe', 'admin.intentions.index'],
     messages_cure_nouveaux: ['Nouveau message d’un fidèle', 'admin.messagerie.index'],
     rendezvous_nouveaux: ['Nouvelle demande de rendez-vous', 'admin.rendezvous.index'],
+    contacts_a_accepter: ['Un fidèle demande à écrire au curé', 'admin.messagerie.index'],
+    paiements_a_verifier: ['Preuve de paiement à vérifier', 'admin.intentions.index'],
+    dons_a_verifier: ['Nouveau don à vérifier', 'admin.dons.index'],
+    sacrements_nouveaux: ['Nouvelle demande de sacrement', 'admin.sacrements.index'],
 };
 
 const CLE_VUES = 'paroisses.notifications.vues';
@@ -149,6 +153,27 @@ export function installAlerts(initialPage) {
     router.on('error', (event) => {
         const premiere = Object.values(event.detail?.errors ?? {})[0];
         notify('error', typeof premiere === 'string' && premiere !== '' ? premiere : 'Veuillez corriger les champs signalés.');
+    });
+
+    // Panne réseau : sans ce message, l'action semblerait simplement ne rien faire.
+    router.on('exception', () => {
+        notify('error', 'Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.');
+    });
+
+    // Réponses d'erreur du serveur (session expirée, trop de tentatives, accès refusé, panne).
+    router.on('invalid', (event) => {
+        const statut = event.detail?.response?.status;
+        const messages = {
+            403: 'Vous n’avez pas le droit de faire cette action.',
+            419: 'Votre session a expiré. Rechargez la page puis réessayez.',
+            429: 'Trop de tentatives. Patientez un instant avant de réessayer.',
+        };
+        const panne = statut >= 500 && !import.meta.env.DEV;
+
+        if (messages[statut] || panne) {
+            event.preventDefault();
+            notify('error', messages[statut] ?? 'Une erreur est survenue. Réessayez dans un instant.');
+        }
     });
 
     // Confirmation avant toute suppression, quelle que soit la page.

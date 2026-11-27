@@ -132,6 +132,13 @@
           {{ message }}
         </div>
 
+        <PaiementOffrande
+          v-if="resultat?.paiement"
+          :paroisse="paroisse"
+          :code="resultat.code_suivi"
+          :paiement="resultat.paiement"
+        />
+
         <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
           Pas encore de demande ?
           <Link
@@ -151,6 +158,7 @@ import { computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
 import IntentionsNav from '@/Components/Public/IntentionsNav.vue';
+import PaiementOffrande from '@/Components/Public/PaiementOffrande.vue';
 
 const props = defineProps({
   paroisse: { type: Object, required: true },

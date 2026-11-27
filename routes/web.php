@@ -3,18 +3,24 @@
 use App\Http\Controllers\Admin\ActiviteController;
 use App\Http\Controllers\Admin\AnnonceController;
 use App\Http\Controllers\Admin\AvisController;
+use App\Http\Controllers\Admin\BanniereController;
 use App\Http\Controllers\Admin\CalendrierController as AdminCalendrierController;
 use App\Http\Controllers\Admin\ConversationController as AdminConversationController;
 use App\Http\Controllers\Admin\CreneauController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DonController as AdminDonController;
 use App\Http\Controllers\Admin\HoraireController;
 use App\Http\Controllers\Admin\IntentionController;
 use App\Http\Controllers\Admin\IntentionExportController;
 use App\Http\Controllers\Admin\LiturgieController;
+use App\Http\Controllers\Admin\PaiementController;
 use App\Http\Controllers\Admin\ParoisseSettingsController;
+use App\Http\Controllers\Admin\QueteController;
 use App\Http\Controllers\Admin\RendezVousController as AdminRendezVousController;
+use App\Http\Controllers\Admin\SacrementController as AdminSacrementController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TypeMesseController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\FichierMessagerieController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\AccueilController;
@@ -23,17 +29,27 @@ use App\Http\Controllers\Public\AvisController as PublicAvisController;
 use App\Http\Controllers\Public\CalendrierController;
 use App\Http\Controllers\Public\CarteController;
 use App\Http\Controllers\Public\ContenuController as PublicContenuController;
+use App\Http\Controllers\Public\DonController as PublicDonController;
 use App\Http\Controllers\Public\FideleController;
 use App\Http\Controllers\Public\LecturesController;
 use App\Http\Controllers\Public\MessageCureController as PublicMessageCureController;
 use App\Http\Controllers\Public\MessageFideleController;
 use App\Http\Controllers\Public\NotificationController as PublicNotificationController;
 use App\Http\Controllers\Public\RendezVousController as PublicRendezVousController;
+use App\Http\Controllers\Public\SacrementController as PublicSacrementController;
 use App\Http\Controllers\PublicIntentionController;
 use App\Http\Controllers\PublicParoisseController;
+use App\Http\Controllers\RappelController;
+use App\Http\Controllers\RappelCronController;
 use App\Http\Controllers\Super\ContenuController as SuperContenuController;
 use App\Http\Controllers\Super\ParoisseController;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ShareInertiaData;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', [AccueilController::class, 'index'])->name('welcome');
 Route::get('/paroisses', [AccueilController::class, 'choisirParoisse'])->name('paroisses.choisir');
@@ -70,6 +86,31 @@ Route::middleware('auth')->group(function () {
         ->name('compte.notifications.lue');
 });
 
+// Agenda personnel, tâches privées et rappels : tous les profils connectés.
+Route::middleware('auth')->prefix('agenda')->name('agenda.')->group(function () {
+    Route::get('/', [AgendaController::class, 'index'])->name('index');
+    Route::post('/taches', [AgendaController::class, 'store'])->middleware('throttle:60,1')->name('taches.store');
+    Route::put('/taches/{tache}', [AgendaController::class, 'update'])->middleware('throttle:60,1')->name('taches.update');
+    Route::delete('/taches/{tache}', [AgendaController::class, 'destroy'])->middleware('throttle:60,1')->name('taches.destroy');
+    Route::patch('/taches/{tache}/basculer', [AgendaController::class, 'basculer'])->middleware('throttle:60,1')->name('taches.basculer');
+    Route::get('/rappels', [RappelController::class, 'index'])->middleware('throttle:120,1')->name('rappels.index');
+    Route::post('/rappels/{reminder}/reporter', [RappelController::class, 'reporter'])->middleware('throttle:60,1')->name('rappels.reporter');
+    Route::post('/rappels/{reminder}/terminer', [RappelController::class, 'terminer'])->middleware('throttle:60,1')->name('rappels.terminer');
+});
+
+// Appelée chaque minute par un cron externe : ni session, ni CSRF, ni Inertia.
+Route::get('/rappels/cron', RappelCronController::class)
+    ->middleware('throttle:reminders.cron')
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+        ValidateCsrfToken::class,
+        HandleInertiaRequests::class,
+        ShareInertiaData::class,
+    ])
+    ->name('rappels.cron');
+
 Route::get('/p/{paroisse}', [PublicParoisseController::class, 'show'])->name('paroisse.show');
 Route::get('/p/{paroisse}/calendrier', [CalendrierController::class, 'show'])->name('paroisse.calendrier');
 Route::get('/p/{paroisse}/lectures', [LecturesController::class, 'show'])->name('paroisse.lectures');
@@ -88,6 +129,20 @@ Route::get('/p/{paroisse}/intentions/suivi', [PublicIntentionController::class, 
 Route::post('/p/{paroisse}/intentions/suivi', [PublicIntentionController::class, 'suivi'])
     ->middleware('throttle:intentions.suivi')
     ->name('paroisse.intentions.suivi.rechercher');
+
+Route::post('/p/{paroisse}/intentions/preuve', [PublicIntentionController::class, 'preuve'])
+    ->middleware('throttle:intentions.preuve')
+    ->name('paroisse.intentions.preuve');
+
+Route::get('/p/{paroisse}/sacrements', [PublicSacrementController::class, 'show'])->name('paroisse.sacrements.index');
+Route::post('/p/{paroisse}/sacrements', [PublicSacrementController::class, 'store'])
+    ->middleware('throttle:sacrements.creation')
+    ->name('paroisse.sacrements.store');
+
+Route::get('/p/{paroisse}/dons', [PublicDonController::class, 'show'])->name('paroisse.dons.index');
+Route::post('/p/{paroisse}/dons', [PublicDonController::class, 'store'])
+    ->middleware('throttle:dons.creation')
+    ->name('paroisse.dons.store');
 
 Route::post('/p/{paroisse}/avis', [PublicAvisController::class, 'store'])
     ->middleware('throttle:avis.creation')
@@ -120,6 +175,9 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
 
     Route::get('/paroisse', [ParoisseSettingsController::class, 'edit'])->name('paroisse.edit');
     Route::put('/paroisse', [ParoisseSettingsController::class, 'update'])->name('paroisse.update');
+    Route::post('/paroisse/bannieres', [BanniereController::class, 'store'])->name('paroisse.bannieres.store');
+    Route::patch('/paroisse/bannieres/{banniere}', [BanniereController::class, 'update'])->name('paroisse.bannieres.update');
+    Route::delete('/paroisse/bannieres/{banniere}', [BanniereController::class, 'destroy'])->name('paroisse.bannieres.destroy');
     Route::get('/paroisse/qr-code', [ParoisseSettingsController::class, 'qrCode'])->name('paroisse.qr-code');
     Route::get('/paroisse/qr-code-app', [ParoisseSettingsController::class, 'qrCodeApp'])->name('paroisse.qr-code-app');
 
@@ -127,6 +185,7 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
     Route::post('/equipe', [TeamController::class, 'store'])->name('equipe.store');
     Route::put('/equipe/{user}', [TeamController::class, 'update'])->name('equipe.update');
     Route::post('/equipe/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('equipe.reset-password');
+    Route::delete('/equipe/{user}', [TeamController::class, 'destroy'])->name('equipe.destroy');
     Route::patch('/equipe/{user}/toggle-actif', [TeamController::class, 'toggleActif'])->name('equipe.toggle-actif');
 
     Route::resource('horaires', HoraireController::class)->except(['show', 'create', 'edit']);
@@ -152,6 +211,7 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
 
     Route::get('/messagerie', [AdminConversationController::class, 'index'])->name('messagerie.index');
     Route::get('/messagerie/{fidele}', [AdminConversationController::class, 'show'])->name('messagerie.show');
+    Route::patch('/messagerie/{fidele}/decision', [AdminConversationController::class, 'decision'])->name('messagerie.decision');
     Route::post('/messagerie/{fidele}', [AdminConversationController::class, 'store'])
         ->middleware('throttle:120,1')
         ->name('messagerie.store');
@@ -178,6 +238,29 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
     Route::get('/intentions/export', [IntentionExportController::class, 'export'])->name('intentions.export');
     Route::get('/intentions/{intention}', [IntentionController::class, 'show'])->name('intentions.show');
     Route::patch('/intentions/{intention}/statut', [IntentionController::class, 'updateStatut'])->name('intentions.statut');
+    Route::patch('/intentions/{intention}/paiement', [IntentionController::class, 'decisionPaiement'])->name('intentions.paiement');
+    Route::get('/intentions/{intention}/preuve', [IntentionController::class, 'preuve'])->name('intentions.preuve');
+
+    Route::get('/paiements', [PaiementController::class, 'index'])->name('paiements.index');
+    Route::put('/paiements/tarifs', [PaiementController::class, 'updateTarifs'])->name('paiements.tarifs');
+    Route::post('/paiements/moyens', [PaiementController::class, 'storeMoyen'])->name('paiements.moyens.store');
+    Route::put('/paiements/moyens/{moyen}', [PaiementController::class, 'updateMoyen'])->name('paiements.moyens.update');
+    Route::delete('/paiements/moyens/{moyen}', [PaiementController::class, 'destroyMoyen'])->name('paiements.moyens.destroy');
+
+    Route::get('/quetes', [QueteController::class, 'index'])->name('quetes.index');
+    Route::post('/quetes', [QueteController::class, 'store'])->name('quetes.store');
+    Route::put('/quetes/{quete}', [QueteController::class, 'update'])->name('quetes.update');
+    Route::delete('/quetes/{quete}', [QueteController::class, 'destroy'])->name('quetes.destroy');
+
+    Route::get('/sacrements', [AdminSacrementController::class, 'index'])->name('sacrements.index');
+    Route::patch('/sacrements/{demande}', [AdminSacrementController::class, 'update'])->name('sacrements.update');
+
+    Route::get('/dons', [AdminDonController::class, 'index'])->name('dons.index');
+    Route::post('/dons/causes', [AdminDonController::class, 'storeCause'])->name('dons.causes.store');
+    Route::put('/dons/causes/{cause}', [AdminDonController::class, 'updateCause'])->name('dons.causes.update');
+    Route::delete('/dons/causes/{cause}', [AdminDonController::class, 'destroyCause'])->name('dons.causes.destroy');
+    Route::patch('/dons/{don}/decision', [AdminDonController::class, 'decision'])->name('dons.decision');
+    Route::get('/dons/{don}/preuve', [AdminDonController::class, 'preuve'])->name('dons.preuve');
 });
 Route::middleware(['auth', 'can:manage-paroisses'])
     ->prefix('super')->name('super.')->group(function () {
@@ -185,7 +268,9 @@ Route::middleware(['auth', 'can:manage-paroisses'])
         Route::get('/paroisses/create', [ParoisseController::class, 'create'])->name('paroisses.create');
         Route::post('/paroisses', [ParoisseController::class, 'store'])->name('paroisses.store');
         Route::get('/contenus', [SuperContenuController::class, 'index'])->name('contenus.index');
+        Route::post('/contenus', [SuperContenuController::class, 'store'])->name('contenus.store');
         Route::put('/contenus/{contenu}', [SuperContenuController::class, 'update'])->name('contenus.update');
+        Route::delete('/contenus/{contenu}', [SuperContenuController::class, 'destroy'])->name('contenus.destroy');
     });
 
 require __DIR__.'/auth.php';

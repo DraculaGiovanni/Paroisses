@@ -28,7 +28,11 @@ defineProps({
           </span>
           <span class="min-w-0 flex-1">
             <span class="flex items-baseline justify-between gap-2">
-              <span :class="['truncate', conversation.non_lus ? 'font-bold text-gray-900 dark:text-white' : 'font-semibold text-gray-900 dark:text-white']">{{ conversation.nom }}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                <span :class="['truncate', conversation.non_lus ? 'font-bold text-gray-900 dark:text-white' : 'font-semibold text-gray-900 dark:text-white']">{{ conversation.nom }}</span>
+                <span v-if="conversation.statut === 'en_attente'" class="shrink-0 rounded-full bg-gold-500 px-2 py-0.5 text-xs font-semibold text-white">À accepter</span>
+                <span v-else-if="conversation.statut === 'refusee'" class="shrink-0 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-800 dark:bg-gray-700 dark:text-gray-200">Refusée</span>
+              </span>
               <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ conversation.date }}</span>
             </span>
             <span class="flex items-center justify-between gap-2">

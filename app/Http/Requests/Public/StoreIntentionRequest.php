@@ -4,7 +4,9 @@ namespace App\Http\Requests\Public;
 
 use App\Models\IntentionMesse;
 use App\Models\Paroisse;
+use App\Models\TarifIntention;
 use App\Models\TypeMesse;
+use App\Support\PreuvePaiement;
 use App\Support\PublicFormToken;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -31,7 +33,12 @@ class StoreIntentionRequest extends FormRequest
     {
         $paroisseId = $this->paroisseId();
 
+        // Un type payant exige la preuve de paiement : sans elle, la demande n'est pas enregistrée.
+        $paiementRequis = $paroisseId !== null
+            && isset(TarifIntention::parTypePourParoisse($paroisseId)[(string) $this->input('type')]);
+
         return [
+            ...PreuvePaiement::regles($paroisseId ?? 0, $paiementRequis),
             'nom_demandeur' => ['required', 'string', 'max:100', 'not_regex:/<[^>]*>/'],
             'telephone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9][0-9\s().-]{6,28}[0-9]$/'],
             'type' => [
@@ -44,7 +51,7 @@ class StoreIntentionRequest extends FormRequest
                         : TypeMesse::forParoisse($paroisseId)->where('actif', true)->pluck('id')->map(fn ($id): string => (string) $id)->all()
                 )),
             ],
-            'intention' => ['required', 'string', 'max:300', 'not_regex:/<[^>]*>/'],
+            'intention' => ['required', 'string', 'max:1000', 'not_regex:/<[^>]*>/'],
             'date_souhaitee' => [
                 'nullable',
                 'date_format:Y-m-d',
@@ -102,7 +109,7 @@ class StoreIntentionRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return PreuvePaiement::messages() + [
             'nom_demandeur.required' => 'Le nom du demandeur est obligatoire.',
             'nom_demandeur.max' => 'Le nom du demandeur ne peut pas dépasser 100 caractères.',
             'nom_demandeur.not_regex' => 'Le nom du demandeur ne doit pas contenir de balises HTML.',
@@ -111,7 +118,7 @@ class StoreIntentionRequest extends FormRequest
             'type.required' => 'Le type de demande est obligatoire.',
             'type.in' => 'Le type de demande sélectionné n\'est pas valide.',
             'intention.required' => 'L\'intention est obligatoire.',
-            'intention.max' => 'L\'intention ne peut pas dépasser 300 caractères.',
+            'intention.max' => 'L\'intention ne peut pas dépasser 1000 caractères.',
             'intention.not_regex' => 'L\'intention ne doit pas contenir de balises HTML.',
             'date_souhaitee.date_format' => 'La date souhaitée doit être au format AAAA-MM-JJ.',
             'date_souhaitee.after_or_equal' => 'La date souhaitée doit être aujourd\'hui ou dans le futur.',

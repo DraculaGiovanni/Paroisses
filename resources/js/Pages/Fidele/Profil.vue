@@ -5,6 +5,7 @@ import FideleLayout from '@/Layouts/FideleLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import Card from '@/Components/UI/Card.vue';
 import Button from '@/Components/UI/Button.vue';
+import PreferencesRappels from '@/Components/Agenda/PreferencesRappels.vue';
 import UpdateProfileInformationForm from '@/Pages/Profile/Partials/UpdateProfileInformationForm.vue';
 import UpdatePasswordForm from '@/Pages/Profile/Partials/UpdatePasswordForm.vue';
 import DeleteUserForm from '@/Pages/Profile/Partials/DeleteUserForm.vue';
@@ -34,6 +35,10 @@ function seDeconnecter() {
           <p v-if="paroisse" class="mt-1 text-xs text-white/80">Paroisse suivie : {{ paroisse.nom }}</p>
         </div>
       </section>
+
+      <Card padding="none" class="accent-border border-t-2">
+        <div class="p-5 sm:p-7"><PreferencesRappels /></div>
+      </Card>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <Card padding="none" class="accent-border border-t-2">

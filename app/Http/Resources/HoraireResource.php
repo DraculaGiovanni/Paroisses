@@ -26,6 +26,7 @@ class HoraireResource extends JsonResource
             'valide_du' => $this->valide_du?->format('Y-m-d'),
             'valide_au' => $this->valide_au?->format('Y-m-d'),
             'lieu' => $this->lieu,
+            'langue' => $this->langue,
             'note' => $this->note,
             'actif' => $this->actif,
         ];

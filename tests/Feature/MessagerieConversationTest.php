@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\SendNotificationPush;
 use App\Jobs\SendUserPush;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
@@ -82,6 +83,8 @@ class MessagerieConversationTest extends TestCase
             ['budget.xlsx', 'xlsx', 'document'],
             ['archive.zip', 'zip', 'document'],
         ];
+
+        Conversation::create(['paroisse_id' => $this->paroisse->id, 'fidele_id' => $this->fidele->id, 'statut' => 'acceptee']);
 
         foreach ($cas as [$nom]) {
             $this->actingAs($this->fidele)

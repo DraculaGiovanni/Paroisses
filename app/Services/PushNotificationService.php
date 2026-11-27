@@ -61,9 +61,10 @@ class PushNotificationService
      * Notification personnelle : uniquement les appareils où ce fidèle était
      * connecté au moment de son abonnement. Aucun contenu privé dans la charge.
      *
+     * @param  array{vibrate?: list<int>, requireInteraction?: bool}  $options
      * @return array{envoyees: int, expirees: int}
      */
-    public function notifyUser(int $userId, string $titre, string $message, string $url, string $tag): array
+    public function notifyUser(int $userId, string $titre, string $message, string $url, string $tag, array $options = []): array
     {
         $abonnements = PushSubscription::query()->withoutGlobalScope('paroisse')->where('user_id', $userId)->get();
 
@@ -73,7 +74,7 @@ class PushNotificationService
             'url' => $url,
             'tag' => $tag,
             'icon' => config('webpush.notification.icon'),
-        ]);
+        ] + $options, $options === [] ? 'normal' : 'high');
     }
 
     /**

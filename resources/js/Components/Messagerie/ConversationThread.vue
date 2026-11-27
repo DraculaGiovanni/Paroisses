@@ -91,7 +91,7 @@ function repondre(message) {
   reponse.value = {
     id: message.id,
     auteur: message.mine ? 'Vous' : props.interlocuteur,
-    apercu: message.corps || (message.fichier ? `📎 ${message.fichier.nom}` : ''),
+    apercu: message.corps || (message.fichier ? `Pièce jointe : ${message.fichier.nom}` : ''),
   };
   nextTick(() => champ.value?.focus());
 }
@@ -276,7 +276,7 @@ function formaterTaille(octets) {
 
       <ul v-if="fichiers.length" class="mb-2 flex flex-wrap gap-2">
         <li v-for="(fichier, index) in fichiers" :key="fichier.name + index" class="flex max-w-full items-center gap-2 rounded-xl bg-cream-100 px-3 py-1.5 text-xs dark:bg-gray-800">
-          <span aria-hidden="true">📎</span>
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" /></svg>
           <span class="truncate">{{ fichier.name }}</span>
           <span class="shrink-0 text-gray-500">{{ formaterTaille(fichier.size) }}</span>
           <button type="button" class="shrink-0 text-gray-500 hover:text-red-600" :aria-label="`Retirer ${fichier.name}`" @click="fichiers.splice(index, 1)">✕</button>

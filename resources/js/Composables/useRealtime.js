@@ -34,6 +34,14 @@ export function useRealtime() {
             }
 
             const canalUtilisateur = echo.private(`user.${utilisateur.id}`);
+            // Rappel de l'agenda : la bannière se met à jour immédiatement.
+            canalUtilisateur.listen('RappelDeclenche', () => {
+                window.dispatchEvent(new Event('rappels:rafraichir'));
+                if (utilisateur.role === 'fidele') {
+                    surEvenement();
+                }
+            });
+
             for (const evenement of ['NotificationFideleCree', 'RendezVousValide', 'RendezVousDeplace', 'CreneauIndisponible']) {
                 canalUtilisateur.listen(evenement, surEvenement);
             }

@@ -31,6 +31,14 @@
               placeholder="Ex: Porto-Novo"
             />
             
+            <Input
+              v-model="form.localisation"
+              label="Localisation (Plus Code, adresse, ville)"
+              :error="form.errors.localisation"
+              placeholder="Ex: 9C8H+G7J, Rue 203, Cotonou"
+              hint="Copiez le Plus Code depuis Google Maps. La paroisse apparaîtra sur la carte des fidèles."
+            />
+
             <!-- Sélecteur de couleur -->
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
@@ -157,6 +165,7 @@ import Button from '@/Components/UI/Button.vue';
 const form = useForm({
   nom: '',
   diocese: '',
+  localisation: '',
   couleur_principale: '#1E40AF',
   admin_name: '',
   admin_email: '',

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\IntentionMesse;
+use App\Support\PreuvePaiement;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -36,13 +37,17 @@ class PurgerIntentions extends Command
             ->where('updated_at', '<=', $limite)
             ->where(function ($query): void {
                 $query->where('nom_demandeur', '!=', IntentionMesse::NOM_ANONYME)
-                    ->orWhereNotNull('telephone');
+                    ->orWhereNotNull('telephone')
+                    ->orWhereNotNull('preuve_chemin');
             })
             ->chunkById(100, function ($intentions) use (&$anonymisees): void {
                 foreach ($intentions as $intention) {
+                    PreuvePaiement::supprimer($intention->preuve_chemin);
+
                     $intention->updateQuietly([
                         'nom_demandeur' => IntentionMesse::NOM_ANONYME,
                         'telephone' => null,
+                        'preuve_chemin' => null,
                     ]);
 
                     $anonymisees++;

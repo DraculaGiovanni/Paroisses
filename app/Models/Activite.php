@@ -41,7 +41,12 @@ class Activite extends Model
         'couleur.supprimee' => 'Couleur liturgique supprimée',
         'paroisse.modifiee' => 'Paroisse modifiée',
         'utilisateur.cree' => 'Membre de l’équipe créé',
-        'utilisateur.modifie' => 'Membre de l’équipe modifié',
+        'utilisateur.modifie' => 'Permissions d’un membre modifiées',
+        'utilisateur.role_modifie' => 'Rôle d’un membre modifié',
+        'utilisateur.mdp_reinitialise' => 'Mot de passe d’un membre réinitialisé',
+        'utilisateur.banni' => 'Compte banni (désactivé)',
+        'utilisateur.reactive' => 'Compte réactivé',
+        'utilisateur.supprime' => 'Compte supprimé définitivement',
         'creneau.cree' => 'Créneau créé',
         'creneau.modifie' => 'Créneau modifié',
         'creneau.supprime' => 'Créneau supprimé',
@@ -55,6 +60,17 @@ class Activite extends Model
         'type.messe.modifie' => 'Type de messe modifié',
         'type.messe.supprime' => 'Type de messe supprimé',
     ];
+
+    /** Famille d'action (création, modification, suppression, sécurité) pour l'affichage. */
+    public function gravite(): string
+    {
+        return match (true) {
+            in_array($this->action, ['utilisateur.banni', 'utilisateur.supprime', 'utilisateur.mdp_reinitialise', 'utilisateur.role_modifie'], true) => 'securite',
+            str_ends_with($this->action, 'supprime'), str_ends_with($this->action, 'supprimee') => 'suppression',
+            str_contains($this->action, '.cree') || str_ends_with($this->action, 'ajoutee') => 'creation',
+            default => 'modification',
+        };
+    }
 
     public function user(): BelongsTo
     {

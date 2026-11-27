@@ -62,17 +62,105 @@
             required
           />
 
-          <Textarea
-            id="intention"
-            v-model="form.intention"
-            label="Votre intention"
-            placeholder="Ex. : Pour le repos de l'âme de…"
-            hint="Décrivez brièvement votre intention. 300 caractères maximum."
-            :maxlength="300"
-            :rows="4"
-            :error="form.errors.intention"
-            required
-          />
+          <fieldset
+            v-if="montant"
+            class="space-y-4 rounded-2xl border border-gold-300 bg-gold-50 p-4 dark:border-gold-700 dark:bg-gold-500/10"
+            aria-live="polite"
+          >
+            <legend class="px-2 text-sm font-semibold text-gray-900 dark:text-gray-100">Offrande de messe</legend>
+            <p class="text-sm leading-relaxed text-gray-900 dark:text-gray-100">
+              Offrande demandée pour ce type de messe : <strong>{{ formatFcfa(montant) }}</strong>.
+              <strong>Payez d'abord</strong>, puis joignez la preuve ci-dessous : sans preuve de paiement, la demande n'est pas enregistrée.
+            </p>
+
+            <ul v-if="moyens_paiement.length" class="space-y-2">
+              <li v-for="moyen in moyens_paiement" :key="moyen.id" class="rounded-xl bg-white p-3 dark:bg-gray-900">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-300">{{ moyen.type_label }}</p>
+                <p class="font-mono text-lg font-bold text-gray-900 dark:text-white">{{ moyen.numero }}</p>
+                <p class="text-sm text-gray-700 dark:text-gray-300">Au nom de {{ moyen.titulaire }}</p>
+                <p v-if="moyen.note" class="text-sm text-gray-600 dark:text-gray-400">{{ moyen.note }}</p>
+              </li>
+            </ul>
+            <p v-else class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              La paroisse n'a pas encore indiqué de numéro de paiement. Contactez-la avant d'envoyer votre demande.
+            </p>
+
+            <Input
+              id="reference_paiement"
+              v-model="form.reference_paiement"
+              label="Numéro de transaction"
+              placeholder="Ex. : MP240527.1234.A56789"
+              hint="Il figure dans le SMS de confirmation de votre paiement Mobile Money (ou la référence du virement)."
+              :error="form.errors.reference_paiement"
+              required
+            />
+            <Input
+              id="numero_payeur"
+              v-model="form.numero_payeur"
+              type="tel"
+              label="Numéro qui a payé (facultatif)"
+              placeholder="+229 …"
+              :error="form.errors.numero_payeur"
+            />
+            <div>
+              <label for="preuve" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Capture d'écran du paiement <span class="text-red-500">*</span>
+              </label>
+              <input
+                id="preuve"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="block w-full text-sm text-gray-700 file:mr-4 file:min-h-11 file:rounded-xl file:border-0 file:bg-accent file:px-4 file:font-semibold file:text-white dark:text-gray-300"
+                @change="form.preuve = $event.target.files?.[0] ?? null"
+              />
+              <p v-if="form.errors.preuve" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ form.errors.preuve }}</p>
+              <p v-else class="mt-1.5 text-xs text-gray-700 dark:text-gray-300">Image JPG, PNG ou WebP, 5 Mo maximum.</p>
+            </div>
+          </fieldset>
+
+          <div>
+            <Textarea
+              id="intention"
+              v-model="form.intention"
+              label="Votre intention"
+              placeholder="Ex. : Pour le repos de l'âme de…"
+              hint="Écrivez ou dictez votre intention, même longue. 1 000 caractères maximum."
+              :maxlength="1000"
+              :rows="6"
+              :error="form.errors.intention"
+              required
+            />
+
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <Button
+                v-if="dictee.supportee.value"
+                type="button"
+                :variant="dictee.enCours.value ? 'danger' : 'secondary'"
+                @click="dictee.enCours.value ? dictee.arreter() : dictee.demarrer()"
+              >
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 14a3 3 0 003-3V6a3 3 0 00-6 0v5a3 3 0 003 3zM19 11a7 7 0 01-14 0M12 18v3" />
+                </svg>
+                {{ dictee.enCours.value ? 'Arrêter la dictée' : 'Dicter mon intention' }}
+              </Button>
+              <p v-else class="text-sm text-gray-700 dark:text-gray-300">
+                La dictée vocale n'est pas disponible sur ce navigateur (essayez Chrome ou Safari). Vous pouvez écrire votre intention.
+              </p>
+
+              <p v-if="dictee.enCours.value" class="text-sm font-semibold text-red-700 dark:text-red-300" role="status">
+                Écoute en cours… parlez, votre texte apparaît au-dessus.
+              </p>
+            </div>
+
+            <p v-if="dictee.provisoire.value" class="mt-2 rounded-lg bg-cream-100 px-3 py-2 text-sm italic text-gray-700 dark:bg-gray-800 dark:text-gray-300" aria-live="polite">
+              {{ dictee.provisoire.value }}
+            </p>
+            <p v-if="dictee.erreur.value" class="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">{{ dictee.erreur.value }}</p>
+            <p v-if="dictee.supportee.value" class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+              Le texte dicté est transcrit par votre navigateur et aucun enregistrement audio n'est conservé.
+              Relisez et corrigez-le avant d'envoyer.
+            </p>
+          </div>
 
           <div class="grid gap-5 sm:grid-cols-2">
             <Input
@@ -152,10 +240,14 @@ import Input from '@/Components/UI/Input.vue';
 import Select from '@/Components/UI/Select.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
 import IntentionsNav from '@/Components/Public/IntentionsNav.vue';
+import { useDictee } from '@/Composables/useDictee';
+import { formatFcfa } from '@/Composables/formatFcfa';
 
 const props = defineProps({
   paroisse: { type: Object, required: true },
   types: { type: Object, required: true },
+  tarifs: { type: Object, default: () => ({}) },
+  moyens_paiement: { type: Array, default: () => [] },
   horaires: { type: Array, default: () => [] },
   date_min: { type: String, required: true },
   form_token: { type: String, required: true },
@@ -168,8 +260,18 @@ const form = useForm({
   intention: '',
   date_souhaitee: '',
   horaire_id: '',
+  reference_paiement: '',
+  numero_payeur: '',
+  preuve: null,
   reference_colis: '',
   form_token: props.form_token,
+});
+
+const montant = computed(() => props.tarifs[form.type] ?? null);
+
+// Chaque phrase dictée s'ajoute au texte, que la personne relit et corrige avant l'envoi.
+const dictee = useDictee((fragment) => {
+  form.intention = `${form.intention} ${fragment}`.trim().slice(0, 1000);
 });
 
 watch(
@@ -190,6 +292,7 @@ const horaireOptions = computed(() => [
 
 function submit() {
   form.post(route('paroisse.intentions.store', props.paroisse.slug), {
+    forceFormData: true,
     preserveScroll: true,
   });
 }

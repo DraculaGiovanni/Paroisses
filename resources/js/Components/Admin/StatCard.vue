@@ -7,7 +7,7 @@
             {{ title }}
           </p>
           <p class="mt-3 break-words font-display text-2xl leading-none text-gray-900 dark:text-white sm:text-4xl">
-            {{ value }}
+            {{ affiche }}
           </p>
         </div>
 
@@ -25,7 +25,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Card from '@/Components/UI/Card.vue';
 
 const props = defineProps({
@@ -47,6 +47,46 @@ const props = defineProps({
     validator: (value) => ['spiritual', 'gold', 'green', 'red'].includes(value),
   },
 });
+
+// Les nombres montent jusqu'à leur valeur ; les textes et le mouvement réduit s'affichent tels quels.
+const affiche = ref(props.value);
+let image = null;
+
+function animer(vers) {
+  cancelAnimationFrame(image);
+
+  const cible = Number(vers);
+  const depart = Number(affiche.value) || 0;
+  const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  if (!Number.isFinite(cible) || typeof vers === 'string' && !/^\d+$/.test(vers) || reduit || cible === depart) {
+    affiche.value = vers;
+
+    return;
+  }
+
+  const debut = performance.now();
+  const duree = 900;
+  const pas = (maintenant) => {
+    const avancement = Math.min(1, (maintenant - debut) / duree);
+    const adouci = 1 - (1 - avancement) ** 3;
+    affiche.value = Math.round(depart + (cible - depart) * adouci);
+
+    if (avancement < 1) {
+      image = requestAnimationFrame(pas);
+    } else {
+      affiche.value = vers;
+    }
+  };
+  image = requestAnimationFrame(pas);
+}
+
+onMounted(() => {
+  affiche.value = typeof props.value === 'number' || /^\d+$/.test(String(props.value)) ? 0 : props.value;
+  animer(props.value);
+});
+watch(() => props.value, animer);
+onBeforeUnmount(() => cancelAnimationFrame(image));
 
 const colorMap = {
   spiritual: {

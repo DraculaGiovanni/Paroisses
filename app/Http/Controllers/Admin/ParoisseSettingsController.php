@@ -27,6 +27,14 @@ class ParoisseSettingsController extends Controller
             'paroisse' => array_merge($paroisse->toArray(), [
                 'logo_url' => $paroisse->logo_path ? Storage::url($paroisse->logo_path) : null,
                 'banniere_url' => $paroisse->banniere_path ? Storage::url($paroisse->banniere_path) : null,
+                'bannieres' => collect($paroisse->bannieres ?? [])
+                    ->map(fn (array $banniere): array => [
+                        'id' => $banniere['id'],
+                        'url' => Storage::url($banniere['chemin']),
+                        'position' => (int) ($banniere['position'] ?? 50),
+                    ])
+                    ->values()
+                    ->all(),
             ]),
         ]);
     }
@@ -38,7 +46,10 @@ class ParoisseSettingsController extends Controller
 
         // Les fichiers ne sont pas des colonnes de la table : Inertia envoie
         // une chaîne vide quand aucun fichier n'est sélectionné (forceFormData).
-        unset($data['logo'], $data['banniere']);
+        unset($data['logo'], $data['banniere'], $data['localisation']);
+
+        // Un Plus Code saisi remplace l'adresse, la ville et les coordonnées.
+        $data = $request->colonnesLocalisation() + $data;
 
         // Un seul dossier par paroisse et un nom de fichier prévisible :
         // storage/app/public/paroisses/{id}/logo.* et banniere.*

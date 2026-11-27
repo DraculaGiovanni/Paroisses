@@ -64,6 +64,11 @@ function dessinerMarqueurs() {
 }
 
 watch(() => props.paroisses, dessinerMarqueurs);
+watch(() => props.centre, (centre) => {
+  if (carte && centre) {
+    carte.setView([centre.lat, centre.lng], 12);
+  }
+});
 
 onMounted(initialiser);
 onBeforeUnmount(() => {

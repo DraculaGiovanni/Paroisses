@@ -4,6 +4,7 @@ import { Head, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Card from '@/Components/UI/Card.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
+import PreferencesRappels from '@/Components/Agenda/PreferencesRappels.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
@@ -64,6 +65,10 @@ const contexte = computed(() =>
                 </div>
                 <p class="mt-5 text-xs text-white/80">{{ contexte }}</p>
             </section>
+
+            <Card padding="none" class="accent-border border-t-2">
+                <div class="p-5 sm:p-7"><PreferencesRappels /></div>
+            </Card>
 
             <div class="grid gap-6 lg:grid-cols-2">
                 <Card padding="none" class="accent-border border-t-2">

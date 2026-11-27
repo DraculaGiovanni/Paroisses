@@ -40,7 +40,9 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            // Sans lien symbolique (hébergement mutualisé), PUBLIC_DISK_PATH désigne le dossier public
+            // du site (ex. ../htdocs/storage), relatif au dossier de l'application.
+            'root' => env('PUBLIC_DISK_PATH') ? base_path(env('PUBLIC_DISK_PATH')) : storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,

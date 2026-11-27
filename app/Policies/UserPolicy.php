@@ -31,10 +31,22 @@ class UserPolicy
             : $this->denial($user, $model);
     }
 
+    /**
+     * Suppression définitive d'un membre de l'équipe : super admin uniquement,
+     * jamais son propre compte ni celui d'un autre super admin.
+     */
+    public function delete(User $user, User $model): bool
+    {
+        return $user->isSuperAdmin()
+            && ! $user->is($model)
+            && ! $model->isSuperAdmin()
+            && in_array($model->role, ['admin', 'secretariat'], true);
+    }
+
     private function canManage(User $user, User $model): bool
     {
         if ($user->isSuperAdmin()) {
-            return true;
+            return ! $model->isSuperAdmin() || $user->is($model);
         }
 
         if ($model->isSuperAdmin()) {

@@ -72,17 +72,33 @@ function quitter() {
   router.post(route('compte.paroisse.quitter'));
 }
 
+const ICONES = {
+  message: 'M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z',
+  rdv: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z',
+  intention: 'M12 21s-7-4.35-7-10a4 4 0 017-2.65A4 4 0 0119 11c0 5.65-7 10-7 10z',
+  priere: 'M12 3v18M7 8h10',
+  lectures: 'M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5zM8 7h6M8 11h6',
+  eglise: 'M12 2v4m-2-2h4M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 016 0v5',
+  sacrement: 'M12 2v20M6 8h12',
+  don: 'M12 21s-7-4.35-7-10a4 4 0 017-2.65A4 4 0 0119 11c0 5.65-7 10-7 10zM12 9v6M9 12h6',
+  carte: 'M12 21s-6-5.686-6-11a6 6 0 1112 0c0 5.314-6 11-6 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+};
+
 const actions = computed(() => {
   const slug = props.paroisse_suivie?.slug;
-  if (!slug) return [];
+  const carte = { libelle: 'Paroisses proches', aide: 'Carte, distance et messes', href: route('paroisses.proches'), icone: 'carte' };
+  if (!slug) return [carte];
 
   return [
-    { libelle: 'Écrire au curé', aide: 'Message et réponse', href: route('compte.messages'), emoji: '✉️' },
-    { libelle: 'Rendez-vous', aide: 'Choisir un créneau', href: route('paroisse.rendezvous.index', slug), emoji: '🗓️' },
-    { libelle: 'Demander une messe', aide: 'Une intention', href: route('paroisse.intentions.nouvelle', slug), emoji: '🕯️' },
-    { libelle: 'Prier', aide: 'Prières et chapelet', href: route('paroisse.prieres', slug), emoji: '🙏' },
-    { libelle: 'Lectures du jour', aide: 'Source AELF', href: route('paroisse.lectures', slug), emoji: '📖' },
-    { libelle: 'Ma paroisse', aide: 'Horaires et annonces', href: route('paroisse.show', slug), emoji: '⛪' },
+    { libelle: 'Écrire au curé', aide: 'Message et réponse', href: route('compte.messages'), icone: 'message' },
+    { libelle: 'Rendez-vous', aide: 'Choisir un créneau', href: route('paroisse.rendezvous.index', slug), icone: 'rdv' },
+    { libelle: 'Demander une messe', aide: 'Une intention', href: route('paroisse.intentions.nouvelle', slug), icone: 'intention' },
+    { libelle: 'Prier', aide: 'Prières et chapelet', href: route('paroisse.prieres', slug), icone: 'priere' },
+    { libelle: 'Faire un don', aide: 'Soutenir la paroisse', href: route('paroisse.dons.index', slug), icone: 'don' },
+    { libelle: 'Sacrements', aide: 'Baptême, mariage…', href: route('paroisse.sacrements.index', slug), icone: 'sacrement' },
+    { libelle: 'Lectures du jour', aide: 'Source AELF', href: route('paroisse.lectures', slug), icone: 'lectures' },
+    { libelle: 'Ma paroisse', aide: 'Horaires et annonces', href: route('paroisse.show', slug), icone: 'eglise' },
+    carte,
   ];
 });
 
@@ -159,7 +175,11 @@ const MYSTERES = {
               :href="action.href"
               class="flex h-full min-h-28 flex-col items-start justify-between rounded-2xl border border-cream-300 bg-white p-4 transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-soft-lg dark:border-gray-700 dark:bg-gray-900"
             >
-              <span class="text-2xl" aria-hidden="true">{{ action.emoji }}</span>
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" :d="ICONES[action.icone]" />
+                </svg>
+              </span>
               <span>
                 <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{ action.libelle }}</span>
                 <span class="block text-xs text-gray-500 dark:text-gray-400">{{ action.aide }}</span>

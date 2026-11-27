@@ -113,7 +113,7 @@ test('Phase 1 and Phase 2 pages compile as Vue single-file components', () => {
     '../../resources/js/Components/Admin/CoordinatesPicker.vue',
     '../../resources/js/Components/UI/NotificationBadge.vue',
     '../../resources/js/Pages/Admin/TypesMesse/Index.vue',
-    '../../resources/js/Pages/Public/MessageCure/Create.vue',
+    '../../resources/js/Pages/Fidele/Messages.vue',
     '../../resources/js/Pages/Admin/Intentions/Index.vue',
     '../../resources/js/Pages/Admin/Intentions/Show.vue',
     '../../resources/js/Pages/Admin/Intentions/Feuille.vue',
@@ -232,19 +232,17 @@ test('Booking pages keep the parish isolation, honeypot and plain-text rendering
 });
 
 test('Message to the cure and faithful notifications keep anonymity and plain text', () => {
-  const messagePath = fileURLToPath(new URL('../../resources/js/Pages/Public/MessageCure/Create.vue', import.meta.url));
+  const messagePath = fileURLToPath(new URL('../../resources/js/Pages/Fidele/Messages.vue', import.meta.url));
   const message = readFileSync(messagePath, 'utf8');
 
-  assert.ok(message.includes('route(\'paroisse.message-cure.store\', props.paroisse.slug)'), 'Le message doit cibler la paroisse affichée');
+  assert.ok(message.includes('ConversationThread'), 'Le message au curé s’écrit directement dans la conversation');
+  assert.ok(message.includes("statut === 'en_attente'"), 'L’attente d’acceptation du curé doit être expliquée');
   assert.ok(!message.includes('anonyme'), 'Le message anonyme n’existe plus : les retours anonymes passent par les avis');
-  assert.ok(message.includes('reference_colis'), 'Le honeypot doit être présent');
-  assert.ok(message.includes('tabindex="-1"'), 'Le honeypot doit être hors du parcours clavier');
-  assert.ok(message.includes('form_token'), 'Le jeton signé doit être transmis');
   assert.ok(!message.includes('v-html'), 'Le message ne doit jamais utiliser v-html');
 
   const paroissePath = fileURLToPath(new URL('../../resources/js/Pages/Public/Paroisse.vue', import.meta.url));
   const paroisse = readFileSync(paroissePath, 'utf8');
-  assert.ok(paroisse.includes("route('paroisse.message-cure.create'"), 'La page publique doit proposer l’accès au message au curé');
+  assert.ok(paroisse.includes("route('compte.messages'"), 'La page publique doit proposer l’accès direct au message au curé');
 
   const comptePath = fileURLToPath(new URL('../../resources/js/Pages/Fidele/Compte.vue', import.meta.url));
   const compte = readFileSync(comptePath, 'utf8');
@@ -282,7 +280,7 @@ test('Cure WhatsApp link is editable by the admin and shown on public booking pa
   assert.ok(profile.includes("user.role === 'admin'"), 'Seul le curé/admin doit voir le champ WhatsApp');
   assert.ok(profile.includes('whatsapp_cure_url'), 'Le champ du lien WhatsApp du curé doit être présent');
 
-  for (const page of ['Public/Paroisse.vue', 'Public/RendezVous/Index.vue', 'Public/MessageCure/Create.vue']) {
+  for (const page of ['Public/Paroisse.vue', 'Public/RendezVous/Index.vue']) {
     const source = readFileSync(fileURLToPath(new URL(`../../resources/js/Pages/${page}`, import.meta.url)), 'utf8');
     assert.ok(source.includes('cure_whatsapp_url'), `${page} doit recevoir le lien du curé`);
     assert.ok(source.includes('target="_blank"'), `${page} doit ouvrir WhatsApp dans un nouvel onglet`);
@@ -454,8 +452,11 @@ test('Hero overlays keep text readable over both light and dark banners', () => 
   const heroPath = fileURLToPath(new URL('../../resources/js/Components/Public/HeroSection.vue', import.meta.url));
   const hero = readFileSync(heroPath, 'utf8');
 
-  assert.ok(hero.includes('loading="eager"'), 'La bannière du hero doit être chargée sans attendre');
-  assert.ok(hero.includes('object-cover'), 'La bannière doit couvrir toute la section');
+  const defilante = readFileSync(fileURLToPath(new URL('../../resources/js/Components/Public/BanniereDefilante.vue', import.meta.url)), 'utf8');
+  assert.ok(defilante.includes("'eager'"), 'La première bannière du hero doit être chargée sans attendre');
+  assert.ok(defilante.includes('object-cover'), 'La bannière doit couvrir toute la section');
+  assert.ok(!defilante.includes('<button'), 'Les visiteurs n’ont aucun bouton : le défilement se règle côté administration');
+  assert.ok(defilante.includes('prefers-reduced-motion'), 'Le défilement respecte la préférence de mouvement réduit');
   assert.ok(hero.includes('backdrop-blur-md'), 'La carte prochaine messe doit rester lisible avec un léger flou');
   assert.ok(hero.includes('dark:opacity-100'), 'Le calque Sombre doit être actif en mode sombre');
   assert.ok(hero.includes('dark:opacity-0'), 'Le calque clair doit être masqué en mode sombre');
@@ -469,7 +470,7 @@ test('Admin layout has one theme toggle, one logout control and a mobile-safe he
   assert.equal((layout.match(/aria-label="Déconnexion"/g) || []).length, 1, 'Une seule déconnexion, dans l’en-tête');
   assert.ok(!layout.includes('<Dropdown'), 'Le bloc utilisateur ne doit plus proposer de menu de déconnexion');
   assert.ok(layout.includes('safe-area-inset-top'), 'L’en-tête mobile respecte la zone sûre du haut');
-  assert.ok(layout.includes('pb-bottom-nav'), 'Le contenu dégage la barre du bas');
+  assert.ok(!layout.includes('Navigation mobile'), 'Plus de barre du bas : le menu s’ouvre depuis l’en-tête');
   assert.ok(layout.includes('grid-cols-[auto_1fr_auto]'), 'L’en-tête mobile utilise trois zones');
   assert.ok(layout.includes('buildAdminNavigation'), 'Le menu vient de la définition centralisée');
 
@@ -477,7 +478,7 @@ test('Admin layout has one theme toggle, one logout control and a mobile-safe he
   const config = readFileSync(configPath, 'utf8');
   const icons = [...config.matchAll(/from '@\/Components\/Icons\/([\w]+)\.vue'/g)].map((match) => match[1]);
 
-  assert.equal(icons.length, 11, 'Onze entrées de menu, chacune avec son icône importée');
+  assert.equal(icons.length, 22, 'Vingt-deux icônes de menu, chacune importée une seule fois');
   assert.equal(new Set(icons).size, icons.length, 'Aucune icône ne doit être partagée par deux entrées');
   assert.ok(config.includes("key: 'profil'"), 'Le profil doit être accessible depuis le menu');
   assert.ok(config.includes("pattern: '*.profile.edit'"), 'Le profil doit être actif dans les deux espaces');

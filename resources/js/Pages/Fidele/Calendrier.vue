@@ -17,7 +17,7 @@ const lecturesUrl = props.paroisse_suivie
 </script>
 
 <template>
-  <FideleLayout>
+  <FideleLayout pleine-largeur>
     <Head title="Calendrier liturgique" />
 
     <PageHeader
