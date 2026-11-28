@@ -62,6 +62,7 @@ class DashboardController extends Controller
             ],
             'prochaine_messe' => $prochaineMesse ? HoraireResource::make($prochaineMesse) : null,
             'carte_paroisses' => Paroisse::query()
+                ->publiques()
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
                 ->orderBy('nom')

@@ -143,6 +143,27 @@ tail -f storage/logs/laravel.log | grep "Slow query"
 
 ## Déploiement en Production
 
+### Déploiement automatique (GitHub Actions vers FTP)
+
+Le fichier `.github/workflows/deploy.yml` teste, compile le front puis envoie le code en FTP à chaque push sur `main` (ou à la main depuis l'onglet « Actions »).
+
+Secrets à créer dans GitHub (Settings, Secrets and variables, Actions). Aucune valeur n'est dans le dépôt :
+
+| Secret | Contenu |
+| --- | --- |
+| `FTP_SERVER` | Hôte FTP de l'hébergeur |
+| `FTP_USERNAME`, `FTP_PASSWORD` | Identifiants FTP |
+| `FTP_LARAVEL_DIR` | Dossier du code Laravel sur le serveur (ex. `/laravel/`) |
+| `FTP_PUBLIC_DIR` | Dossier public du site (ex. `/htdocs/`) |
+| `SITE_URL` | Facultatif : adresse du site, pour vérifier `/up` en fin de déploiement |
+
+Ce qui n'est **jamais** envoyé ni touché : `.env*`, `storage/`, `bootstrap/cache/*.php`, `.git*`, `node_modules`, `tests`, `resources/js`, `resources/css`, `public/storage`. Rien n'est supprimé côté serveur. `public/index.production.php` est copié en `index.php` pendant le déploiement : il cherche le dossier `laravel` à côté de `htdocs`, puis dedans.
+
+**Règle importante : une correction faite en ligne (éditeur du support) doit être commitée sur GitHub, sinon elle peut être écrasée par le prochain déploiement.** L'éditeur le fait lui-même via la branche `support/hotfix` (variables `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BASE_BRANCH`, `GITHUB_HOTFIX_BRANCH` du `.env`) : fusionnez la pull request avant de redéployer.
+
+À vérifier avant de compter dessus : que les machines de GitHub Actions peuvent joindre le FTP de l'hébergeur (non testé). Les migrations ne s'exécutent pas sur le serveur : importez le SQL correspondant dans phpMyAdmin.
+
+
 ### 1. Préparer l'environnement
 
 ```bash

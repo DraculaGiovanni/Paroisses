@@ -26,7 +26,7 @@ use Illuminate\Notifications\Notifiable;
     'permissions',
     'last_login_at',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'totp_secret', 'codes_secours'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -46,6 +46,10 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'permissions' => 'array',
             'last_login_at' => 'datetime',
+            'totp_secret' => 'encrypted',
+            'totp_confirme_le' => 'datetime',
+            'codes_secours' => 'array',
+            'verrouille_jusqua' => 'datetime',
         ];
     }
 
@@ -67,6 +71,12 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Rôle technique : aucune permission métier, jamais lié à une paroisse. */
+    public function isSupport(): bool
+    {
+        return $this->role === 'support';
     }
 
     public function isFidele(): bool

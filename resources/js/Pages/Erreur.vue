@@ -4,6 +4,8 @@ import { Head } from '@inertiajs/vue3';
 
 const props = defineProps({
   statut: { type: Number, default: 404 },
+  /** Nom de la permission à demander au curé (équipe seulement), si elle est connue. */
+  permission: { type: String, default: null },
 });
 
 const CONTENUS = {
@@ -92,6 +94,9 @@ function retour() {
       </h1>
       <p class="erreur-entree mx-auto mt-4 max-w-md leading-relaxed text-gray-700 dark:text-gray-300" style="--i: 3">
         {{ contenu.texte }}
+      </p>
+      <p v-if="statut === 403 && permission" class="erreur-entree mx-auto mt-3 max-w-md rounded-xl bg-cream-100 px-4 py-3 text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100" style="--i: 3">
+        Cette page demande la permission <strong>« {{ permission }} »</strong>. Le curé de votre paroisse peut vous l’accorder depuis la page Équipe.
       </p>
 
       <figure class="erreur-entree mx-auto mt-8 max-w-sm border-t border-gold-400/50 pt-6" style="--i: 4">

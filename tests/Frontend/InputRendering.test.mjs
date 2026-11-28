@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compileScript, parse } from 'vue/compiler-sfc';
@@ -478,7 +478,7 @@ test('Admin layout has one theme toggle, one logout control and a mobile-safe he
   const config = readFileSync(configPath, 'utf8');
   const icons = [...config.matchAll(/from '@\/Components\/Icons\/([\w]+)\.vue'/g)].map((match) => match[1]);
 
-  assert.equal(icons.length, 22, 'Vingt-deux icônes de menu, chacune importée une seule fois');
+  assert.equal(icons.length, 26, 'Vingt-six icônes de menu, chacune importée une seule fois');
   assert.equal(new Set(icons).size, icons.length, 'Aucune icône ne doit être partagée par deux entrées');
   assert.ok(config.includes("key: 'profil'"), 'Le profil doit être accessible depuis le menu');
   assert.ok(config.includes("pattern: '*.profile.edit'"), 'Le profil doit être actif dans les deux espaces');
@@ -525,4 +525,97 @@ test('Auth pages show a rotating image panel on the field-free side', () => {
   assert.ok(carousel.includes('setInterval'), 'Le carrousel doit défilement automatique');
   assert.ok(carousel.includes('prefers-reduced-motion'), 'Le défilement doit respecter prefers-reduced-motion');
   assert.ok(carousel.includes('aria-label'), 'Les commandes du carrousel doivent être accessibles');
+});
+
+test('Statistics charts stay accessible, themable and free of financial data', () => {
+  const dossier = fileURLToPath(new URL('../../resources/js/Components/Stats/', import.meta.url));
+  const fichiers = readdirSync(dossier).filter((nom) => nom.endsWith('.vue'));
+  const page = readFileSync(fileURLToPath(new URL('../../resources/js/Pages/Super/Statistiques.vue', import.meta.url)), 'utf8');
+
+  assert.ok(fichiers.length >= 6, 'Les composants de graphiques doivent exister');
+
+  for (const nom of [...fichiers.map((f) => `Components/Stats/${f}`), 'Pages/Super/Statistiques.vue']) {
+    const source = readFileSync(fileURLToPath(new URL(`../../resources/js/${nom}`, import.meta.url)), 'utf8');
+
+    assert.ok(!source.includes('v-html'), `${nom} ne doit jamais utiliser v-html`);
+    assert.ok(!/#[0-9a-fA-F]{6}/.test(source), `${nom} ne doit coder aucune couleur : la palette vient des variables CSS`);
+  }
+
+  const canvas = readFileSync(`${dossier}ChartCanvas.vue`, 'utf8');
+  assert.ok(canvas.includes('aria-label'), "Chaque graphique a une description pour les lecteurs d'écran");
+  assert.ok(canvas.includes('prefers-reduced-motion') || readFileSync(fileURLToPath(new URL('../../resources/js/Composables/useStatsTheme.js', import.meta.url)), 'utf8').includes('prefers-reduced-motion'), 'Les animations respectent le mouvement réduit');
+
+  const carte = readFileSync(`${dossier}CarteGraphique.vue`, 'utf8');
+  assert.ok(carte.includes('Voir les données'), 'Chaque graphique propose ses données en tableau');
+  assert.ok(carte.includes('Pas encore de données'), 'Chaque graphique a un état vide explicite');
+
+  assert.ok(!/dons|quetes|montant|cotisation|finance/i.test(page.replace(/aucune donnée financière/gi, '').replace(/hors finances/gi, '')), "La page du super admin ne parle d'aucune donnée financière");
+  assert.ok(!page.includes('/admin/dons') && !page.includes("route('admin."), 'Aucun lien vers une page financière');
+});
+
+test("l'éditeur de code ne charge Monaco que depuis jsDelivr, version épinglée, sans v-html", () => {
+  const lire = (chemin) => readFileSync(fileURLToPath(new URL(`../../resources/js/${chemin}`, import.meta.url)), 'utf8');
+  const fichiers = {
+    page: lire('Pages/Support/Editeur.vue'),
+    chargeur: lire('Composables/useMonaco.js'),
+    arbre: lire('Components/Support/ArbreCode.vue'),
+  };
+
+  for (const [nom, contenu] of Object.entries(fichiers)) {
+    assert.ok(!contenu.includes('v-html'), `Aucun v-html dans ${nom}`);
+    assert.ok(!/\beval\(|new Function\(|innerHTML/.test(contenu), `Aucune exécution dynamique dans ${nom}`);
+
+    const domaines = [...contenu.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase());
+    assert.ok(domaines.every((domaine) => domaine === 'cdn.jsdelivr.net'), `Seul cdn.jsdelivr.net est appelé dans ${nom} : ${domaines.join(', ')}`);
+  }
+
+  assert.match(fichiers.chargeur, /MONACO_VERSION = '\d+\.\d+\.\d+'/, 'La version de Monaco est épinglée');
+  assert.ok(!/@latest|monaco-editor@\^|monaco-editor@~/.test(fichiers.chargeur), 'Aucune version flottante');
+  assert.ok(fichiers.chargeur.includes('Blob'), 'Les workers passent par un blob');
+  assert.ok(fichiers.page.includes('beforeunload'), 'Alerte avant de quitter avec des modifications non enregistrées');
+  assert.ok(fichiers.page.includes('petitEcran'), "Lecture seule sur petit écran");
+});
+
+test('aucune boîte de dialogue native du navigateur dans le front', () => {
+  const racine = fileURLToPath(new URL('../../resources/js/', import.meta.url));
+  const fichiers = [];
+  const parcourir = (dossier) => {
+    for (const entree of readdirSync(dossier, { withFileTypes: true })) {
+      const chemin = `${dossier}/${entree.name}`;
+      if (entree.isDirectory()) parcourir(chemin);
+      else if (/\.(vue|js)$/.test(entree.name)) fichiers.push(chemin);
+    }
+  };
+  parcourir(racine);
+
+  const fautifs = fichiers.filter((chemin) => /(^|[^.\w])(window\.)?(alert|confirm)\(/.test(readFileSync(chemin, 'utf8').replace(/\/\/.*$/gm, '')));
+  assert.deepEqual(fautifs, [], 'Utiliser ConfirmDialog ou un message dans la page, jamais alert() ni confirm()');
+});
+
+test("le menu ne montre jamais une page sans la permission (ni grisée, ni avec un cadenas)", async () => {
+  const { estVisible, aLaPermission } = await import('../../resources/js/Composables/navigationRegles.js');
+
+  const pages = [
+    { key: 'dons', scope: 'paroisse', permission: 'dons.gerer' },
+    { key: 'avis', scope: 'paroisse', permission: 'avis.moderer' },
+    { key: 'reglages', scope: 'paroisse', permission: 'paroisse.parametrer' },
+    { key: 'activites', scope: 'plateforme', permission: 'journal.voir' },
+    { key: 'equipe', scope: 'paroisse', roles: ['admin'] },
+    { key: 'statistiques', scope: 'plateforme', superOnly: true },
+    { key: 'agenda', scope: 'plateforme' },
+  ];
+  const visibles = (contexte) => pages.filter((page) => estVisible(page, { hasParoisse: true, ...contexte })).map((page) => page.key);
+
+  assert.deepEqual(visibles({ role: 'secretariat', permissions: [] }), ['agenda'], 'Sans permission, seule la page ouverte à tous reste visible');
+  assert.deepEqual(visibles({ role: 'secretariat', permissions: ['dons.gerer', 'avis.moderer'] }), ['dons', 'avis', 'agenda'], 'Chaque permission ouvre uniquement sa page');
+  assert.ok(!visibles({ role: 'secretariat', permissions: ['dons.gerer', 'avis.moderer', 'paroisse.parametrer', 'journal.voir'] }).includes('equipe'), "La gestion de l'équipe reste au curé");
+  assert.deepEqual(visibles({ role: 'admin', permissions: [] }), ['dons', 'avis', 'reglages', 'activites', 'equipe', 'agenda']);
+  assert.deepEqual(visibles({ role: 'super_admin', permissions: [], hasParoisse: false }), ['activites', 'statistiques', 'agenda']);
+  assert.equal(aLaPermission({ role: 'secretariat', permissions: ['dons.gerer'] }, 'quetes.gerer'), false);
+  assert.equal(estVisible({ scope: 'paroisse' }, { role: 'secretariat', hasParoisse: false }), false, 'Pas de page de paroisse sans paroisse');
+
+  const layout = readFileSync(fileURLToPath(new URL('../../resources/js/Layouts/AdminLayout.vue', import.meta.url)), 'utf8');
+  const navigation = readFileSync(fileURLToPath(new URL('../../resources/js/Composables/adminNavigation.js', import.meta.url)), 'utf8');
+  assert.ok(!layout.includes('item.locked') && !navigation.includes('locked'), 'Plus aucune entrée verrouillée dans le menu');
+  assert.ok(navigation.includes('estVisible('), 'Le menu applique les règles de visibilité centralisées');
 });

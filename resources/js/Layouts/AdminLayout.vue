@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen bg-cream-50 dark:bg-gray-950" :style="stylesAccent">
+    <ModeTestBandeau />
     <!-- Sidebar (desktop + panneau mobile) -->
     <aside
       :class="[
@@ -140,6 +141,13 @@
           </h1>
 
           <div class="flex items-center gap-1">
+            <Link
+              v-if="utilisateur.role !== 'support'"
+              :href="route('aide.tickets.create', { depuis: aideDepuis })"
+              class="flex h-11 items-center rounded-lg px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-cream-100 hover:text-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white"
+            >
+              Aide
+            </Link>
             <CentreNotificationsEquipe />
             <ThemeToggle />
             <button
@@ -192,6 +200,7 @@ import CentreNotificationsEquipe from '@/Components/Admin/CentreNotificationsEqu
 import RappelBanner from '@/Components/Agenda/RappelBanner.vue';
 import { accentVars } from '@/Composables/accent';
 import { buildAdminNavigation } from '@/Composables/adminNavigation';
+import ModeTestBandeau from '@/Components/Support/ModeTestBandeau.vue';
 
 
 const page = usePage();
@@ -213,6 +222,9 @@ const utilisateur = computed(() => ({
   role: page.props.auth?.user?.role || '',
 }));
 
+// Page d'où l'on demande de l'aide : chemin interne seulement, joint au ticket.
+const aideDepuis = computed(() => page.url.split('?')[0].slice(0, 150));
+
 const isSuperAdmin = computed(() => utilisateur.value.role === 'super_admin');
 
 // Le profil du super admin vit dans /super, celui de l'équipe dans /admin.
@@ -224,6 +236,7 @@ const roleLabel = computed(() => ({
   super_admin: 'Super administrateur',
   admin: 'Administrateur',
   secretariat: 'Secrétariat',
+  support: 'Support',
 })[utilisateur.value.role] || utilisateur.value.role);
 
 const paroisse = computed(() => page.props.paroisse || null);
@@ -247,6 +260,10 @@ const sousTitreSidebar = computed(() => {
     return 'Super administration';
   }
 
+  if (utilisateur.value.role === 'support') {
+    return 'Support technique';
+  }
+
   return utilisateur.value.role === 'secretariat' ? 'Secrétariat' : 'Administration';
 });
 
@@ -263,6 +280,7 @@ const navItems = computed(() => buildAdminNavigation({
   rendezVousNouveaux: page.props.menu?.rendezvous_nouveaux || 0,
   donsAVerifier: page.props.menu?.dons_a_verifier || 0,
   sacrementsNouveaux: page.props.menu?.sacrements_nouveaux || 0,
+  ticketsAVoir: page.props.menu?.tickets_a_voir || 0,
 }));
 
 // Sections du menu repliables : le choix est mémorisé sur l'appareil.

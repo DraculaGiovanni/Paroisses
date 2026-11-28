@@ -32,6 +32,10 @@ const permissionLabels = {
     'rendezvous.gerer': 'Rendez-vous',
     'types.messe.gerer': 'Types de messe',
     'dons.gerer': 'Dons',
+    'finances.voir': 'Voir les finances',
+    'paroisse.parametrer': 'Réglages de la paroisse',
+    'journal.voir': 'Journal d’activité',
+    'avis.moderer': 'Avis',
 };
 
 const roleOptions = [

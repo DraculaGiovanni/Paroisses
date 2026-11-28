@@ -7,6 +7,7 @@ use App\Http\Resources\HoraireResource;
 use App\Http\Resources\PublicParoisseResource;
 use App\Models\Annonce;
 use App\Models\ConversationMessage;
+use App\Models\Don;
 use App\Models\Horaire;
 use App\Models\NotificationFidele;
 use App\Models\Paroisse;
@@ -94,6 +95,37 @@ class FideleController extends Controller
             ->through(fn (NotificationFidele $notification): array => $this->formaterNotification($notification));
 
         return Inertia::render('Fidele/Notifications', ['notifications' => $notifications]);
+    }
+
+    /**
+     * Historique des dons du fidèle connecté : uniquement les siens, jamais ceux d'un autre.
+     */
+    public function mesDons(Request $request): Response
+    {
+        $dons = Don::query()
+            ->withoutGlobalScope('paroisse')
+            ->where('user_id', $request->user()->id)
+            ->with(['cause:id,titre', 'paroisse:id,nom'])
+            ->orderByDesc('created_at')
+            ->paginate(15)
+            ->through(fn (Don $don): array => [
+                'id' => $don->id,
+                'cause' => $don->cause?->titre,
+                'paroisse' => $don->paroisse?->nom,
+                'montant' => $don->montant,
+                'statut' => $don->statut,
+                'statut_label' => Don::STATUTS[$don->statut] ?? $don->statut,
+                'motif_refus' => $don->statut === 'refuse' ? $don->motif_refus : null,
+                'date' => $don->created_at->format('d/m/Y'),
+            ]);
+
+        $totalConfirme = (int) Don::query()
+            ->withoutGlobalScope('paroisse')
+            ->where('user_id', $request->user()->id)
+            ->where('statut', 'confirme')
+            ->sum('montant');
+
+        return Inertia::render('Fidele/MesDons', ['dons' => $dons, 'total_confirme' => $totalConfirme]);
     }
 
     public function toutMarquerLu(Request $request): RedirectResponse

@@ -18,7 +18,7 @@ class ParoisseSettingsController extends Controller
 {
     public function edit(Request $request)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->paroisse !== null && $request->user()->can('update', $request->user()->paroisse), 403);
         abort_unless($request->user()->paroisse_id, 403);
 
         $paroisse = $request->user()->paroisse;
@@ -90,7 +90,7 @@ class ParoisseSettingsController extends Controller
      */
     public function qrCode(Request $request): Response
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->paroisse !== null && $request->user()->can('update', $request->user()->paroisse), 403);
         abort_unless($request->user()->paroisse_id, 403);
 
         $paroisse = $request->user()->paroisse;
@@ -111,7 +111,7 @@ class ParoisseSettingsController extends Controller
      */
     public function qrCodeApp(Request $request): Response
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->paroisse !== null && $request->user()->can('update', $request->user()->paroisse), 403);
         abort_unless($request->user()->paroisse_id, 403);
 
         $paroisse = $request->user()->paroisse;

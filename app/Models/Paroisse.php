@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,12 @@ class Paroisse extends Model
             'latitude' => 'float',
             'longitude' => 'float',
         ];
+    }
+
+    /** Paroisses réelles : la paroisse de démonstration du support n'apparaît jamais dans les listes publiques. */
+    public function scopePubliques(Builder $query): Builder
+    {
+        return $query->where($query->getModel()->qualifyColumn('est_test'), false);
     }
 
     public function getRouteKeyName(): string

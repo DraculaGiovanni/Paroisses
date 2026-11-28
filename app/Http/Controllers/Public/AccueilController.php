@@ -36,6 +36,7 @@ class AccueilController extends Controller
     public function choisirParoisse(): Response
     {
         $paroisses = Paroisse::query()
+            ->publiques()
             ->orderBy('nom')
             ->get(['id', 'nom', 'diocese', 'slug', 'logo_path', 'couleur_principale'])
             ->map(static fn (Paroisse $paroisse): array => [

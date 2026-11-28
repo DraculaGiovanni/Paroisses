@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,7 +46,7 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))
             || ! Auth::user()?->actif) {
             Auth::guard('web')->logout();
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), $this->estCompteSupport() ? 600 : 60);
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -62,7 +63,7 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), $this->estCompteSupport() ? 3 : 5)) {
             return;
         }
 
@@ -76,6 +77,12 @@ class LoginRequest extends FormRequest
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
+    }
+
+    /** Les comptes du support ont une limite plus stricte : 3 essais par 10 minutes. */
+    private function estCompteSupport(): bool
+    {
+        return User::query()->where('email', $this->string('email')->toString())->value('role') === 'support';
     }
 
     /**

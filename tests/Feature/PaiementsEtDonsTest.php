@@ -467,4 +467,33 @@ class PaiementsEtDonsTest extends TestCase
         Storage::disk(PreuvePaiement::DISQUE)->assertMissing($chemin);
         $this->assertNull($intention->fresh()->preuve_chemin);
     }
+
+    public function test_a_logged_in_donor_sees_only_their_own_donations(): void
+    {
+        $cause = CauseDon::factory()->create(['paroisse_id' => $this->paroisse->id]);
+        $fidele = User::factory()->fidele()->create();
+        $autre = User::factory()->fidele()->create();
+
+        $this->actingAs($fidele)->post(route('paroisse.dons.store', $this->paroisse), [
+            'cause_don_id' => $cause->id,
+            'montant' => 5000,
+            'moyen_paiement' => 'mtn_momo',
+            'form_token' => $this->jeton(),
+        ] + $this->preuve())->assertSessionHasNoErrors();
+
+        $this->assertSame($fidele->id, Don::query()->withoutGlobalScopes()->firstOrFail()->user_id);
+        Don::query()->withoutGlobalScopes()->update(['statut' => 'confirme']);
+        Don::withoutEvents(fn () => Don::factory()->create(['paroisse_id' => $this->paroisse->id, 'cause_don_id' => $cause->id, 'user_id' => $autre->id, 'montant' => 77000, 'statut' => 'confirme']));
+
+        $this->actingAs($fidele)->get(route('compte.dons'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Fidele/MesDons')
+                ->has('dons.data', 1)
+                ->where('dons.data.0.montant', 5000)
+                ->where('total_confirme', 5000));
+
+        auth()->logout();
+        $this->get(route('compte.dons'))->assertRedirect(route('login'));
+    }
 }

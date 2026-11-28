@@ -28,6 +28,7 @@
         "@formkit/auto-animate": "^0.11.0",
         "@vueuse/core": "^15.0.0",
         "@vueuse/motion": "^3.0.3",
+        "chart.js": "^4.6.2",
         "laravel-echo": "^2.6.3",
         "leaflet": "^1.9.4",
         "pusher-js": "^8.6.0",

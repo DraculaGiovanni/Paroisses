@@ -15,7 +15,9 @@ class ParoisseController extends Controller
     public function index()
     {
         return Inertia::render('Super/Paroisses/Index', [
+            // Le compte de test du support ne voit que la paroisse de démonstration, et personne d'autre ne la voit.
             'paroisses' => Paroisse::withCount('users')
+                ->where('est_test', auth()->user()?->compte_test_de !== null)
                 ->orderBy('nom')
                 ->get(['id', 'nom', 'slug', 'diocese']),
         ]);

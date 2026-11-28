@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ConversationController as AdminConversationContro
 use App\Http\Controllers\Admin\CreneauController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DonController as AdminDonController;
+use App\Http\Controllers\Admin\FinancesController as AdminFinancesController;
 use App\Http\Controllers\Admin\HoraireController;
 use App\Http\Controllers\Admin\IntentionController;
 use App\Http\Controllers\Admin\IntentionExportController;
@@ -21,7 +22,9 @@ use App\Http\Controllers\Admin\SacrementController as AdminSacrementController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\TypeMesseController;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\Aide\TicketController as AideTicketController;
 use App\Http\Controllers\FichierMessagerieController;
+use App\Http\Controllers\ModeTestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\AccueilController;
 use App\Http\Controllers\Public\AppInstallController;
@@ -41,8 +44,19 @@ use App\Http\Controllers\PublicIntentionController;
 use App\Http\Controllers\PublicParoisseController;
 use App\Http\Controllers\RappelController;
 use App\Http\Controllers\RappelCronController;
+use App\Http\Controllers\Super\AuditSupportController as SuperAuditSupportController;
 use App\Http\Controllers\Super\ContenuController as SuperContenuController;
 use App\Http\Controllers\Super\ParoisseController;
+use App\Http\Controllers\Super\StatistiquesController as SuperStatistiquesController;
+use App\Http\Controllers\Super\SupportCompteController as SuperSupportCompteController;
+use App\Http\Controllers\Support\AccueilController as SupportAccueilController;
+use App\Http\Controllers\Support\AuditController as SupportAuditController;
+use App\Http\Controllers\Support\BddController as SupportBddController;
+use App\Http\Controllers\Support\CodeController as SupportCodeController;
+use App\Http\Controllers\Support\CompteTestController as SupportCompteTestController;
+use App\Http\Controllers\Support\DeuxFacteursController as SupportDeuxFacteursController;
+use App\Http\Controllers\Support\DiagnosticController as SupportDiagnosticController;
+use App\Http\Controllers\Support\TicketController as SupportTicketController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ShareInertiaData;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -60,6 +74,8 @@ Route::get('/dashboard', fn () => redirect()->route('admin.dashboard'))
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/mode-test/quitter', [ModeTestController::class, 'quitter'])->name('mode-test.quitter');
+
     // URL historique conservée (redirections et favoris) : elle renvoie vers
     // l'espace du rôle, /super pour le super admin, /admin pour l'équipe.
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -76,6 +92,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/compte/profil', [FideleController::class, 'profil'])->name('compte.profil');
     Route::post('/compte/paroisse/quitter', [FideleController::class, 'nePlusSuivre'])->name('compte.paroisse.quitter');
     Route::post('/compte/paroisse/{paroisse}', [FideleController::class, 'suivre'])->name('compte.paroisse.suivre');
+    Route::get('/aide/tickets', [AideTicketController::class, 'index'])->name('aide.tickets.index');
+    Route::get('/aide/tickets/nouveau', [AideTicketController::class, 'create'])->name('aide.tickets.create');
+    Route::post('/aide/tickets', [AideTicketController::class, 'store'])->middleware('throttle:5,60')->name('aide.tickets.store');
+    Route::get('/aide/tickets/{ticket}', [AideTicketController::class, 'show'])->name('aide.tickets.show');
+    Route::post('/aide/tickets/{ticket}/messages', [AideTicketController::class, 'repondre'])->middleware('throttle:20,10')->name('aide.tickets.repondre');
+    Route::patch('/aide/tickets/{ticket}/fermer', [AideTicketController::class, 'fermer'])->name('aide.tickets.fermer');
+    Route::get('/aide/tickets/{ticket}/pieces/{piece}', [AideTicketController::class, 'piece'])->name('aide.tickets.piece');
+    Route::get('/compte/mes-dons', [FideleController::class, 'mesDons'])->name('compte.dons');
     Route::get('/compte/messages', [MessageFideleController::class, 'index'])->name('compte.messages');
     Route::post('/compte/messages', [MessageFideleController::class, 'store'])
         ->middleware('throttle:60,1')
@@ -255,6 +279,8 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
     Route::get('/sacrements', [AdminSacrementController::class, 'index'])->name('sacrements.index');
     Route::patch('/sacrements/{demande}', [AdminSacrementController::class, 'update'])->name('sacrements.update');
 
+    Route::get('/finances', [AdminFinancesController::class, 'index'])->name('finances.index');
+
     Route::get('/dons', [AdminDonController::class, 'index'])->name('dons.index');
     Route::post('/dons/causes', [AdminDonController::class, 'storeCause'])->name('dons.causes.store');
     Route::put('/dons/causes/{cause}', [AdminDonController::class, 'updateCause'])->name('dons.causes.update');
@@ -262,15 +288,90 @@ Route::middleware(['auth', 'paroisse.isolation'])->prefix('admin')->name('admin.
     Route::patch('/dons/{don}/decision', [AdminDonController::class, 'decision'])->name('dons.decision');
     Route::get('/dons/{don}/preuve', [AdminDonController::class, 'preuve'])->name('dons.preuve');
 });
+// Espace réservé au rôle support (ni super admin, ni admin, ni autres rôles).
+Route::middleware(['auth', 'support', 'audit.support'])->prefix('support')->name('support.')->group(function () {
+    // Double authentification : accessible après le mot de passe, avant la validation du code.
+    Route::prefix('2fa')->name('2fa.')->group(function () {
+        Route::get('/activer', [SupportDeuxFacteursController::class, 'activer'])->name('activer');
+        Route::get('/qr', [SupportDeuxFacteursController::class, 'qr'])->name('qr');
+        Route::post('/activer', [SupportDeuxFacteursController::class, 'confirmerActivation'])
+            ->middleware('throttle:6,1')->name('confirmer');
+        Route::get('/codes', [SupportDeuxFacteursController::class, 'codes'])->name('codes');
+        Route::get('/verifier', [SupportDeuxFacteursController::class, 'verifier'])->name('verifier');
+        Route::post('/verifier', [SupportDeuxFacteursController::class, 'valider'])
+            ->middleware('throttle:10,1')->name('valider');
+    });
+
+    // Tout le reste de l'espace exige la 2FA validée et se referme après 30 minutes d'inactivité.
+    Route::middleware('2fa')->group(function () {
+        Route::get('/', [SupportAccueilController::class, 'index'])->name('accueil');
+        Route::get('/diagnostic', [SupportDiagnosticController::class, 'index'])->name('diagnostic');
+
+        Route::get('/audit', [SupportAuditController::class, 'index'])->name('audit.index');
+        Route::post('/audit/verifier', [SupportAuditController::class, 'verifier'])->name('audit.verifier');
+        Route::get('/audit/export', [SupportAuditController::class, 'exporter'])->name('audit.export');
+
+        Route::prefix('bdd')->name('bdd.')->where(['nom' => '[a-z_]+', 'id' => '[0-9]+'])->group(function () {
+            Route::get('/', [SupportBddController::class, 'index'])->name('index');
+            Route::get('/{nom}', [SupportBddController::class, 'table'])->name('table');
+            Route::get('/{nom}/export', [SupportBddController::class, 'exporter'])->middleware('reauth:10')->name('export');
+            Route::post('/{nom}/debloquer', [SupportBddController::class, 'debloquer'])->middleware('reauth:5')->name('debloquer');
+            Route::get('/{nom}/{id}', [SupportBddController::class, 'ligne'])->name('ligne');
+            Route::post('/{nom}/{id}/reveler', [SupportBddController::class, 'reveler'])->middleware(['reauth:5', 'throttle:30,1'])->name('reveler');
+            Route::patch('/{nom}/{id}', [SupportBddController::class, 'modifier'])->middleware('reauth:10')->name('modifier');
+        });
+
+        Route::get('/editeur', [SupportCodeController::class, 'page'])->name('editeur');
+        Route::prefix('code')->name('code.')->group(function () {
+            Route::get('/arborescence', [SupportCodeController::class, 'arborescence'])->name('arborescence');
+            Route::get('/fichier', [SupportCodeController::class, 'fichier'])->name('fichier');
+            Route::get('/recherche', [SupportCodeController::class, 'rechercher'])->name('recherche');
+            Route::post('/verifier', [SupportCodeController::class, 'verifier'])->name('verifier');
+            Route::put('/fichier', [SupportCodeController::class, 'enregistrer'])->middleware(['reauth:10', 'throttle:30,1'])->name('enregistrer');
+            Route::get('/versions', [SupportCodeController::class, 'versions'])->name('versions');
+            Route::get('/versions/{version}', [SupportCodeController::class, 'version'])->whereNumber('version')->name('version');
+            Route::post('/versions/{version}/restaurer', [SupportCodeController::class, 'restaurer'])->whereNumber('version')->middleware(['reauth:10', 'throttle:30,1'])->name('restaurer');
+            Route::get('/versions-export', [SupportCodeController::class, 'exporterVersions'])->middleware('reauth:10')->name('versions.export');
+            Route::get('/github', [SupportCodeController::class, 'github'])->name('github');
+            Route::get('/ecarts', [SupportCodeController::class, 'ecarts'])->name('ecarts');
+            Route::post('/github/reessayer', [SupportCodeController::class, 'reessayerGithub'])->middleware('reauth:10')->name('github.reessayer');
+            Route::post('/proposer', [SupportCodeController::class, 'proposer'])->middleware(['reauth:10', 'throttle:30,1'])->name('proposer');
+        });
+
+        Route::get('/compte-test', [SupportCompteTestController::class, 'index'])->name('compte-test.index');
+        Route::post('/compte-test', [SupportCompteTestController::class, 'creer'])->name('compte-test.creer');
+        Route::patch('/compte-test/role', [SupportCompteTestController::class, 'changerRole'])->name('compte-test.role');
+        Route::post('/compte-test/mot-de-passe', [SupportCompteTestController::class, 'reinitialiserMotDePasse'])->name('compte-test.mot-de-passe');
+        Route::post('/compte-test/reactiver', [SupportCompteTestController::class, 'reactiver'])->name('compte-test.reactiver');
+        Route::delete('/compte-test', [SupportCompteTestController::class, 'supprimer'])->name('compte-test.supprimer');
+        Route::post('/compte-test/agir', [SupportCompteTestController::class, 'agir'])->name('compte-test.agir');
+
+        Route::get('/tickets', [SupportTicketController::class, 'index'])->name('tickets.index');
+        Route::get('/tickets/{ticket}', [SupportTicketController::class, 'show'])->name('tickets.show');
+        Route::post('/tickets/{ticket}/messages', [SupportTicketController::class, 'repondre'])->name('tickets.repondre');
+        Route::patch('/tickets/{ticket}', [SupportTicketController::class, 'update'])->name('tickets.update');
+        Route::get('/tickets/{ticket}/pieces/{piece}', [SupportTicketController::class, 'piece'])->name('tickets.piece');
+    });
+});
+
 Route::middleware(['auth', 'can:manage-paroisses'])
     ->prefix('super')->name('super.')->group(function () {
         Route::get('/paroisses', [ParoisseController::class, 'index'])->name('paroisses.index');
         Route::get('/paroisses/create', [ParoisseController::class, 'create'])->name('paroisses.create');
         Route::post('/paroisses', [ParoisseController::class, 'store'])->name('paroisses.store');
+        Route::get('/statistiques', [SuperStatistiquesController::class, 'index'])->name('statistiques.index');
+        Route::get('/audit-support', [SuperAuditSupportController::class, 'index'])->name('audit-support.index');
+        Route::post('/audit-support/verifier', [SupportAuditController::class, 'verifier'])->name('audit-support.verifier');
         Route::get('/contenus', [SuperContenuController::class, 'index'])->name('contenus.index');
         Route::post('/contenus', [SuperContenuController::class, 'store'])->name('contenus.store');
         Route::put('/contenus/{contenu}', [SuperContenuController::class, 'update'])->name('contenus.update');
         Route::delete('/contenus/{contenu}', [SuperContenuController::class, 'destroy'])->name('contenus.destroy');
     });
+
+Route::middleware('auth')->prefix('super')->name('super.')->group(function () {
+    Route::get('/supports', [SuperSupportCompteController::class, 'index'])->name('supports.index');
+    Route::post('/supports', [SuperSupportCompteController::class, 'store'])->middleware('throttle:10,1')->name('supports.store');
+    Route::patch('/supports/{utilisateur}', [SuperSupportCompteController::class, 'basculer'])->middleware('throttle:10,1')->name('supports.basculer');
+});
 
 require __DIR__.'/auth.php';

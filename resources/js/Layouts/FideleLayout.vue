@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import ThemeToggle from '@/Components/UI/ThemeToggle.vue';
 import RappelBanner from '@/Components/Agenda/RappelBanner.vue';
 import { useRealtime } from '@/Composables/useRealtime';
+import ModeTestBandeau from '@/Components/Support/ModeTestBandeau.vue';
 
 /**
  * Cadre de l'espace fidèle : barre latérale sur ordinateur, barre d'onglets
@@ -29,6 +30,7 @@ const ICONES = {
   priere: 'M12 3v18M7 8h10',
   lectures: 'M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5zM8 7h6M8 11h6',
   intention: 'M12 21s-7-4.35-7-10a4 4 0 017-2.65A4 4 0 0119 11c0 5.65-7 10-7 10z',
+  aide: 'M8.2 9a4 4 0 117.6 1.6c-.8 1.2-2.3 1.6-2.3 3.2M12 18h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
   eglise: 'M12 2v4m-2-2h4M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 016 0v5',
 };
 
@@ -36,8 +38,10 @@ const principal = computed(() => [
   { cle: 'accueil', libelle: 'Accueil', icone: 'accueil', href: route('compte.edit'), actif: (u) => u === '/compte' },
   { cle: 'calendrier', libelle: 'Calendrier', icone: 'calendrier', href: route('compte.calendrier'), actif: (u) => u.startsWith('/compte/calendrier') },
   { cle: 'agenda', libelle: 'Agenda', icone: 'agenda', href: route('agenda.index'), actif: (u) => u.startsWith('/agenda') },
+  { cle: 'dons', libelle: 'Mes dons', icone: 'intention', href: route('compte.dons'), actif: (u) => u.startsWith('/compte/mes-dons') },
   { cle: 'messages', libelle: 'Messages', icone: 'messages', href: route('compte.messages'), actif: (u) => u.startsWith('/compte/messages') },
   { cle: 'notifications', libelle: 'Notifications', icone: 'cloche', href: route('compte.notifications'), actif: (u) => u.startsWith('/compte/notifications'), badge: nonLues.value },
+  { cle: 'aide', libelle: 'Aide', icone: 'aide', href: route('aide.tickets.index'), actif: (u) => u.startsWith('/aide'), badge: page.props.menu?.tickets_a_voir || 0 },
   { cle: 'profil', libelle: 'Profil', icone: 'profil', href: route('compte.profil'), actif: (u) => u.startsWith('/compte/profil') },
 ]);
 
@@ -64,6 +68,7 @@ function seDeconnecter() {
 
 <template>
   <div class="min-h-screen bg-cream-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100" :style="paroisse?.couleur_vars">
+    <ModeTestBandeau />
     <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
       Aller au contenu
     </a>

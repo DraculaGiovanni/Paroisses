@@ -18,6 +18,9 @@ class ShareInertiaData
     public function handle(Request $request, Closure $next)
     {
         Inertia::share([
+            'mode_test' => fn (): bool => $request->hasSession()
+                && $request->session()->has('support_origine_id')
+                && $request->user()?->compte_test_de !== null,
             'auth' => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,
@@ -111,6 +114,7 @@ class ShareInertiaData
                 $donsAVerifier = 0;
                 $sacrementsNouveaux = 0;
                 $notificationsNonLues = 0;
+                $ticketsAVoir = 0;
 
                 if ($user !== null && $user->paroisse_id !== null) {
                     $compteurs = DB::query()
@@ -138,6 +142,13 @@ class ShareInertiaData
                                 ->where('statut', 'en_attente')
                                 ->selectRaw('count(*)'),
                             'rendezvous_nouveaux'
+                        )
+                        ->selectSub(
+                            fn ($query) => $query->from('tickets_support')
+                                ->where('user_id', $user->id)
+                                ->where('reponse_non_lue', true)
+                                ->selectRaw('count(*)'),
+                            'tickets_reponses'
                         )
                         ->selectSub(
                             fn ($query) => $query->from('conversations')
@@ -198,6 +209,13 @@ class ShareInertiaData
                     if ($user->isAdmin() || $user->hasPermission(Permission::RendezVousGerer)) {
                         $rendezVousNouveaux = (int) ($compteurs->rendezvous_nouveaux ?? 0);
                     }
+
+                    $ticketsAVoir = (int) ($compteurs->tickets_reponses ?? 0);
+                } elseif ($user !== null) {
+                    // Support : tickets à traiter. Autres comptes sans paroisse : réponses non lues.
+                    $ticketsAVoir = $user->isSupport()
+                        ? DB::table('tickets_support')->where('statut', 'ouvert')->count()
+                        : DB::table('tickets_support')->where('user_id', $user->id)->where('reponse_non_lue', true)->count();
                 }
 
                 // Les fidèles n'ont pas de paroisse : leurs notifications sont comptées par utilisateur.
@@ -214,6 +232,7 @@ class ShareInertiaData
                     'dons_a_verifier' => $donsAVerifier,
                     'sacrements_nouveaux' => $sacrementsNouveaux,
                     'notifications_non_lues' => $notificationsNonLues,
+                    'tickets_a_voir' => $ticketsAVoir,
                 ];
             },
         ]);

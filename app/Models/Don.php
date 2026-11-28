@@ -27,6 +27,7 @@ class Don extends Model
 
     protected $fillable = [
         'paroisse_id',
+        'user_id',
         'cause_don_id',
         'montant',
         'anonyme',

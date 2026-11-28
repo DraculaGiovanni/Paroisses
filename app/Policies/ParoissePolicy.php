@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Paroisse;
 use App\Models\User;
+use App\Support\Permission;
 
 class ParoissePolicy
 {
@@ -49,8 +50,8 @@ class ParoissePolicy
             return true;
         }
 
-        // Admin peut modifier sa propre paroisse
-        return $user->role === 'admin' && $user->paroisse_id === $paroisse->id;
+        // Le curé, ou un membre de l'équipe à qui il a donné « Réglages de la paroisse », pour sa propre paroisse
+        return ($user->role === 'admin' || $user->hasPermission(Permission::ParoisseParametrer)) && $user->paroisse_id === $paroisse->id;
     }
 
     /**

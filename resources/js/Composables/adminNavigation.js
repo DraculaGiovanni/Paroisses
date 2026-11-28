@@ -28,6 +28,11 @@ import IconGift from '@/Components/Icons/IconGift.vue';
 import IconDocumentText from '@/Components/Icons/IconDocumentText.vue';
 import IconCoins from '@/Components/Icons/IconCoins.vue';
 import IconCross from '@/Components/Icons/IconCross.vue';
+import IconShield from '@/Components/Icons/IconShield.vue';
+import IconChartBar from '@/Components/Icons/IconChartBar.vue';
+import { estVisible } from '@/Composables/navigationRegles';
+import IconLifebuoy from '@/Components/Icons/IconLifebuoy.vue';
+import IconInbox from '@/Components/Icons/IconInbox.vue';
 
 /**
  * @param {object} options
@@ -40,6 +45,22 @@ import IconCross from '@/Components/Icons/IconCross.vue';
  * @param {number} options.donsAVerifier
  * @param {number} options.sacrementsNouveaux
  */
+/**
+ * Le support ne voit QUE sa section : jamais le menu d'une paroisse ni celui du super admin.
+ */
+function definitionsSupport(ticketsAVoir = 0) {
+  return [
+    { key: 'support-accueil', label: 'Accueil', routeName: 'support.accueil', pattern: 'support.accueil', icon: IconHome, group: null },
+    { key: 'support-tickets', label: 'Tickets', routeName: 'support.tickets.index', pattern: 'support.tickets.*', icon: IconInbox, badge: ticketsAVoir, group: 'Assistance' },
+    { key: 'support-diagnostic', label: 'Diagnostic', routeName: 'support.diagnostic', pattern: 'support.diagnostic', icon: IconSettings, group: 'Sécurité' },
+    { key: 'support-editeur', label: 'Éditeur de code', routeName: 'support.editeur', pattern: 'support.editeur', icon: IconDocumentText, group: 'Assistance' },
+    { key: 'support-bdd', label: 'Base de données', routeName: 'support.bdd.index', pattern: 'support.bdd.*', icon: IconCollection, group: 'Assistance' },
+    { key: 'support-compte-test', label: 'Compte de test', routeName: 'support.compte-test.index', pattern: 'support.compte-test.*', icon: IconUser, group: 'Assistance' },
+    { key: 'support-audit', label: 'Journal d\'audit', routeName: 'support.audit.index', pattern: 'support.audit.*', icon: IconShield, group: 'Sécurité' },
+    { key: 'profil', label: 'Mon profil', routeName: 'admin.profile.edit', pattern: '*.profile.edit', icon: IconUser, group: 'Mon espace' },
+  ];
+}
+
 export function buildAdminNavigation({
   role = 'secretariat',
   permissions = [],
@@ -49,10 +70,17 @@ export function buildAdminNavigation({
   rendezVousNouveaux = 0,
   donsAVerifier = 0,
   sacrementsNouveaux = 0,
+  ticketsAVoir = 0,
 } = {}) {
   const superAdmin = role === 'super_admin';
-  const admin = role === 'admin';
-  const peut = (permission) => superAdmin || admin || permissions.includes(permission);
+
+  if (role === 'support') {
+    return definitionsSupport(ticketsAVoir).map((item) => ({
+      ...item,
+      href: route(item.routeName),
+      active: route().current(item.pattern),
+    }));
+  }
 
   const definitions = [
     {
@@ -156,11 +184,21 @@ export function buildAdminNavigation({
       pattern: 'admin.avis.*',
       icon: IconStar,
       scope: 'paroisse',
-      adminOnly: true,
+      permission: 'avis.moderer',
       group: 'Fidèles',
     },
 
     // Argent
+    {
+      key: 'finances',
+      label: 'Vue globale',
+      routeName: 'admin.finances.index',
+      pattern: 'admin.finances.*',
+      icon: IconChartBar,
+      scope: 'paroisse',
+      permission: 'finances.voir',
+      group: 'Finances',
+    },
     {
       key: 'dons',
       label: 'Dons',
@@ -233,7 +271,17 @@ export function buildAdminNavigation({
       pattern: 'admin.paroisse.*',
       icon: IconSettings,
       scope: 'paroisse',
-      roles: ['admin'],
+      permission: 'paroisse.parametrer',
+      group: 'Administration',
+    },
+    {
+      key: 'statistiques',
+      label: 'Statistiques',
+      routeName: 'super.statistiques.index',
+      pattern: 'super.statistiques.*',
+      icon: IconChartBar,
+      scope: 'plateforme',
+      superOnly: true,
       group: 'Administration',
     },
     {
@@ -243,7 +291,7 @@ export function buildAdminNavigation({
       pattern: 'admin.activites.*',
       icon: IconActivity,
       scope: 'plateforme',
-      adminOnly: true,
+      permission: 'journal.voir',
       group: 'Administration',
     },
     {
@@ -252,6 +300,26 @@ export function buildAdminNavigation({
       routeName: 'super.paroisses.index',
       pattern: 'super.paroisses.*',
       icon: IconChurch,
+      scope: 'plateforme',
+      superOnly: true,
+      group: 'Administration',
+    },
+    {
+      key: 'audit-support',
+      label: 'Audit du support',
+      routeName: 'super.audit-support.index',
+      pattern: 'super.audit-support.*',
+      icon: IconShield,
+      scope: 'plateforme',
+      superOnly: true,
+      group: 'Administration',
+    },
+    {
+      key: 'supports',
+      label: 'Comptes support',
+      routeName: 'super.supports.index',
+      pattern: 'super.supports.*',
+      icon: IconShield,
       scope: 'plateforme',
       superOnly: true,
       group: 'Administration',
@@ -286,28 +354,20 @@ export function buildAdminNavigation({
       scope: 'plateforme',
       group: 'Mon espace',
     },
+    {
+      key: 'aide',
+      label: 'Aide et support',
+      routeName: 'aide.tickets.index',
+      pattern: 'aide.tickets.*',
+      icon: IconLifebuoy,
+      scope: 'plateforme',
+      badge: ticketsAVoir,
+      group: 'Mon espace',
+    },
   ];
 
   return definitions
-    .filter((item) => {
-      if (item.superOnly && !superAdmin) {
-        return false;
-      }
-
-      if (item.scope === 'paroisse' && !hasParoisse) {
-        return false;
-      }
-
-      if (item.adminOnly && !superAdmin && !admin) {
-        return false;
-      }
-
-      if (item.permission && !peut(item.permission)) {
-        return false;
-      }
-
-      return !item.roles || item.roles.includes(role);
-    })
+    .filter((item) => estVisible(item, { role, permissions, hasParoisse }))
     .map((item) => ({
       ...item,
       href: route(item.routeName),

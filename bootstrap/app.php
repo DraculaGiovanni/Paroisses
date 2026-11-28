@@ -1,11 +1,18 @@
 <?php
 
+use App\Http\Middleware\AuditerModeTest;
+use App\Http\Middleware\AuditerRequetesSupport;
 use App\Http\Middleware\EnsurePasswordChangeRequired;
+use App\Http\Middleware\EnsureSupportTwoFactor;
 use App\Http\Middleware\EnsureUserBelongsToParoisse;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\EnsureUserIsSupport;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ReauthRecent;
 use App\Http\Middleware\SecureHeaders;
 use App\Http\Middleware\ShareInertiaData;
+use App\Http\Middleware\SuivreActivite;
+use App\Support\Permission;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,11 +39,21 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureUserIsActive::class,
             EnsurePasswordChangeRequired::class,
             ShareInertiaData::class,
+            SuivreActivite::class,
+            AuditerModeTest::class,
         ]);
+
+        // Le code envoyé par l'éditeur doit rester intact : sans cela une fin de ligne finale serait retirée.
+        $middleware->trimStrings(except: ['code']);
+        $middleware->convertEmptyStringsToNull(except: [fn ($request): bool => $request->routeIs('support.code.*')]);
 
         // Enregistrer l'alias pour le middleware d'isolation des paroisses
         $middleware->alias([
             'paroisse.isolation' => EnsureUserBelongsToParoisse::class,
+            'support' => EnsureUserIsSupport::class,
+            'audit.support' => AuditerRequetesSupport::class,
+            '2fa' => EnsureSupportTwoFactor::class,
+            'reauth' => ReauthRecent::class,
         ]);
     })
     ->booted(function (): void {
@@ -102,7 +119,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
-            return Inertia::render('Erreur', ['statut' => $statut])
+            // Un membre de l'équipe qui n'a pas la permission voit laquelle demander au curé.
+            $permissionManquante = $statut === 403 && $request->user()?->role === 'secretariat'
+                ? Permission::pourRoute($request->route()?->getName())
+                : null;
+
+            return Inertia::render('Erreur', ['statut' => $statut, 'permission' => $permissionManquante?->libelle()])
                 ->toResponse($request)
                 ->setStatusCode($statut);
         });

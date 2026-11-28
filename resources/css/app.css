@@ -184,3 +184,26 @@
         box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.18);
     }
 }
+
+/* Palette douce des graphiques (statistiques) : jamais de couleur codée dans un composant. */
+:root {
+    --stat-1: #4C5F8F; /* bleu nuit */
+    --stat-2: #C9A24B; /* or */
+    --stat-3: #7FA38A; /* sauge */
+    --stat-4: #A65A62; /* bordeaux doux */
+    --stat-5: #8A78B5; /* violet liturgique */
+    --stat-6: #9AA3B5; /* gris bleuté */
+    --stat-texte: #4B5563;
+    --stat-grille: #E7DFCF;
+}
+
+.dark {
+    --stat-1: #8FA2E8;
+    --stat-2: #DDB65E;
+    --stat-3: #7FC1A0;
+    --stat-4: #E39AA5;
+    --stat-5: #B7A8E0;
+    --stat-6: #A3ACC4;
+    --stat-texte: #CBD2E3;
+    --stat-grille: #263050;
+}

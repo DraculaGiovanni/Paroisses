@@ -69,16 +69,27 @@
         <Link v-if="avis.next_page_url" :href="avis.next_page_url" class="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-accent">Suivant</Link>
       </nav>
     </Card>
+
+    <ConfirmDialog
+      :show="confirmation"
+      title="Supprimer cet avis ?"
+      message="Cet avis sera supprimé définitivement."
+      variant="danger"
+      confirm-text="Supprimer"
+      @confirm="confirmation = false; confirmerSuppression()"
+      @cancel="confirmation = false"
+    />
   </AdminLayout>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import Card from '@/Components/UI/Card.vue';
 import Button from '@/Components/UI/Button.vue';
+import ConfirmDialog from '@/Components/UI/ConfirmDialog.vue';
 
 const props = defineProps({
   avis: { type: Object, required: true },
@@ -95,9 +106,15 @@ function moderer(item, statut) {
   router.patch(route('admin.avis.update', item.id), { statut }, { preserveScroll: true });
 }
 
+const confirmation = ref(false);
+const aSupprimer = ref(null);
+
 function supprimer(item) {
-  if (window.confirm('Supprimer définitivement cet avis ?')) {
-    router.delete(route('admin.avis.destroy', item.id), { preserveScroll: true });
-  }
+  aSupprimer.value = item;
+  confirmation.value = true;
+}
+
+function confirmerSuppression() {
+  router.delete(route('admin.avis.destroy', aSupprimer.value.id), { preserveScroll: true });
 }
 </script>

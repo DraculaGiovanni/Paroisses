@@ -12,6 +12,14 @@ class AuthRedirect
      */
     public static function destination(User $user): string
     {
+        if ($user->isSupport()) {
+            return route('support.accueil', absolute: false);
+        }
+
+        if ($user->isSuperAdmin()) {
+            return route('super.statistiques.index', absolute: false);
+        }
+
         return route($user->isFidele() ? 'welcome' : 'admin.dashboard', absolute: false);
     }
 }

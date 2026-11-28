@@ -22,6 +22,7 @@ use App\Models\Quete;
 use App\Models\Reminder;
 use App\Models\RendezVous;
 use App\Models\Tache;
+use App\Models\TicketSupport;
 use App\Models\TypeMesse;
 use App\Models\User;
 use App\Observers\ActiviteObserver;
@@ -46,10 +47,17 @@ use App\Policies\QuetePolicy;
 use App\Policies\ReminderPolicy;
 use App\Policies\RendezVousPolicy;
 use App\Policies\TachePolicy;
+use App\Policies\TicketSupportPolicy;
 use App\Policies\TypeMessePolicy;
 use App\Policies\UserPolicy;
+use App\Services\AuditSupport;
+use App\Services\SuiviUtilisation;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -80,6 +88,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Gate pour la gestion des paroisses (super admin uniquement)
         Gate::define('manage-paroisses', fn (User $user) => $user->isSuperAdmin());
+        Gate::define('gerer-supports', fn (User $user) => $user->isSuperAdmin()
+            && $user->compte_test_de === null
+            && ! session()->has('support_origine_id'));
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(CouleurExceptionnelle::class, CouleurExceptionnellePolicy::class);
         Gate::policy(IntentionMesse::class, IntentionMessePolicy::class);
@@ -94,11 +105,20 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MessageCure::class, MessageCurePolicy::class);
         Gate::policy(TypeMesse::class, TypeMessePolicy::class);
         Gate::policy(Tache::class, TachePolicy::class);
+        $this->auditerAuthentificationSupport();
+
+        Event::listen(Login::class, function (Login $evenement): void {
+            if ($evenement->user instanceof User) {
+                app(SuiviUtilisation::class)->enregistrerConnexion($evenement->user, request()?->userAgent());
+            }
+        });
+
         Gate::policy(Don::class, DonPolicy::class);
         Gate::policy(Quete::class, QuetePolicy::class);
         Gate::policy(DemandeSacrement::class, DemandeSacrementPolicy::class);
         Gate::policy(CauseDon::class, DonPolicy::class);
         Gate::policy(Reminder::class, ReminderPolicy::class);
+        Gate::policy(TicketSupport::class, TicketSupportPolicy::class);
 
         // Enregistrement des observers pour invalidation du cache
         Horaire::observe(HoraireObserver::class);
@@ -136,5 +156,32 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
         }
+    }
+
+    /**
+     * Connexions, échecs et déconnexions du rôle support : toujours enregistrés dans l'audit.
+     */
+    private function auditerAuthentificationSupport(): void
+    {
+        Event::listen(Login::class, function (Login $evenement): void {
+            if ($evenement->user instanceof User && $evenement->user->isSupport()) {
+                app(AuditSupport::class)->enregistrer('support.connexion', $evenement->user, acteur: $evenement->user);
+            }
+        });
+
+        Event::listen(Failed::class, function (Failed $evenement): void {
+            $email = $evenement->credentials['email'] ?? null;
+            $utilisateur = is_string($email) ? User::query()->where('email', $email)->first() : null;
+
+            if ($utilisateur?->isSupport()) {
+                app(AuditSupport::class)->enregistrer('support.echec_connexion', $utilisateur, nomActeur: $utilisateur->name);
+            }
+        });
+
+        Event::listen(Logout::class, function (Logout $evenement): void {
+            if ($evenement->user instanceof User && $evenement->user->isSupport()) {
+                app(AuditSupport::class)->enregistrer('support.deconnexion', $evenement->user, acteur: $evenement->user);
+            }
+        });
     }
 }

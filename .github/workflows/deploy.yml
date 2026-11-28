@@ -1,0 +1,143 @@
+name: Tests et déploiement
+
+# Teste, compile le front, puis envoie en FTP. Rien n'est jamais supprimé côté serveur
+# (pas d'option « dangerous-clean-slate ») et les fichiers du serveur qui ne viennent pas
+# du dépôt (.env, storage, caches) ne sont jamais touchés.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, gd, zip, intl, bcmath
+          coverage: none
+
+      - name: Dépendances PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Environnement de test
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Tests PHP
+        run: php artisan test --compact
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests du front
+        run: node --test tests/Frontend/*.test.mjs
+
+  deploiement:
+    name: Compilation et envoi FTP
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, gd, zip, intl, bcmath
+          coverage: none
+
+      - name: Dépendances PHP de production
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Compilation du front
+        run: |
+          npm ci
+          npm run build
+
+      - name: Préparation des deux dossiers à envoyer
+        run: |
+          set -e
+          rm -rf envoi
+          mkdir -p envoi/laravel/bootstrap envoi/laravel/database envoi/laravel/resources envoi/public
+
+          # Code Laravel (vers FTP_LARAVEL_DIR) : jamais .env, storage, caches, tests ni sources du front.
+          cp -r app config routes vendor envoi/laravel/
+          [ -d lang ] && cp -r lang envoi/laravel/
+          cp artisan composer.json envoi/laravel/
+          cp -r resources/views envoi/laravel/resources/
+          cp bootstrap/app.php bootstrap/providers.php envoi/laravel/bootstrap/
+          cp -r database/migrations database/seeders database/content envoi/laravel/database/
+
+          # Dossier public (vers FTP_PUBLIC_DIR) : l'index.php de production remplace celui du dépôt.
+          cp -r public/build public/icons public/image envoi/public/
+          cp public/.htaccess public/sw.js public/favicon.ico public/robots.txt envoi/public/ 2>/dev/null || true
+          cp public/index.production.php envoi/public/index.php
+
+      - name: Envoi du code Laravel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_LARAVEL_DIR }}
+          local-dir: envoi/laravel/
+          exclude: |
+            **/.env*
+            .env*
+            **/storage/**
+            storage/**
+            bootstrap/cache/*.php
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            tests/**
+            resources/js/**
+            resources/css/**
+            public/storage/**
+
+      - name: Envoi du dossier public
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_PUBLIC_DIR }}
+          local-dir: envoi/public/
+          exclude: |
+            **/.env*
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            storage/**
+            public/storage/**
+
+      - name: Vérification du site (/up)
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::Secret SITE_URL absent : vérification de /up ignorée."
+            exit 0
+          fi
+          sleep 15
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${SITE_URL%/}/up")
+          echo "Réponse de /up : $code"
+          test "$code" = "200"

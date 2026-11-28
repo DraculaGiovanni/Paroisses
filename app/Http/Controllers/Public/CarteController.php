@@ -32,6 +32,7 @@ class CarteController extends Controller
         $maintenant = Carbon::now('Africa/Porto-Novo');
 
         $paroisses = Paroisse::query()
+            ->publiques()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->when($ville !== '', fn ($query) => $query->where('ville', $ville))
@@ -66,11 +67,13 @@ class CarteController extends Controller
         }
 
         $annuaire = Paroisse::query()
+            ->publiques()
             ->orderBy('nom')
             ->get(['nom', 'slug', 'diocese', 'ville', 'couleur_principale'])
             ->all();
 
         $villes = Paroisse::query()
+            ->publiques()
             ->whereNotNull('ville')
             ->distinct()
             ->orderBy('ville')

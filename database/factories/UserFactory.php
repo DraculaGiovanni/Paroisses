@@ -69,6 +69,29 @@ class UserFactory extends Factory
     }
 
     /**
+     * Rôle technique du support : aucune paroisse, aucune permission métier.
+     */
+    public function support(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'support',
+            'paroisse_id' => null,
+            'permissions' => [],
+        ]);
+    }
+
+    /**
+     * Support dont la 2FA est déjà activée (secret fixe pour les tests).
+     */
+    public function avecDeuxFacteurs(string $secret = 'JBSWY3DPEHPK3PXP'): static
+    {
+        return $this->support()->state(fn (array $attributes) => [
+            'totp_secret' => $secret,
+            'totp_confirme_le' => now(),
+        ]);
+    }
+
+    /**
      * Indicate that the user is an admin.
      */
     public function admin(): static

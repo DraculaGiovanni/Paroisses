@@ -62,6 +62,7 @@ class DonController extends Controller
         // Le donateur peut être connecté sans paroisse : la paroisse est fournie explicitement.
         $don = Don::withoutEvents(fn () => Don::create([
             'paroisse_id' => $paroisse->id,
+            'user_id' => $request->user()?->id,
             'cause_don_id' => $donnees['cause_don_id'],
             'montant' => $donnees['montant'],
             'anonyme' => $anonyme,

@@ -4,12 +4,13 @@ namespace App\Policies;
 
 use App\Models\Activite;
 use App\Models\User;
+use App\Support\Permission;
 
 class ActivitePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isSuperAdmin() || ($user->paroisse_id !== null && $user->isAdmin());
+        return $user->isSuperAdmin() || ($user->paroisse_id !== null && ($user->isAdmin() || $user->hasPermission(Permission::JournalVoir)));
     }
 
     public function view(User $user, Activite $activite): bool
@@ -17,7 +18,7 @@ class ActivitePolicy
         return $user->isSuperAdmin()
             || ($user->paroisse_id !== null
                 && $user->paroisse_id === $activite->paroisse_id
-                && $user->isAdmin());
+                && ($user->isAdmin() || $user->hasPermission(Permission::JournalVoir)));
     }
 
     public function create(User $user): bool

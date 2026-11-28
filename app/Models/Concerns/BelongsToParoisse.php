@@ -35,6 +35,14 @@ trait BelongsToParoisse
             }
 
             if ($user->role === 'super_admin') {
+                // Le super admin du compte de test ne voit que les données de la paroisse de démonstration.
+                if ($user->compte_test_de !== null) {
+                    $query->whereIn(
+                        $query->getModel()->getTable().'.paroisse_id',
+                        fn ($sous) => $sous->select('id')->from('paroisses')->where('est_test', true)
+                    );
+                }
+
                 return;
             }
 
