@@ -66,6 +66,7 @@ class IntentionMesse extends Model
         'preuve_chemin',
         'reference_paiement',
         'numero_payeur',
+        'sms_paiement',
         'preuve_hash',
         'preuve_envoyee_le',
         'paiement_verifie_le',
@@ -86,6 +87,7 @@ class IntentionMesse extends Model
             'date_souhaitee' => 'date',
             'date_programmee' => 'date',
             'montant' => 'integer',
+            'sms_paiement' => 'encrypted',
             'preuve_envoyee_le' => 'datetime',
             'paiement_verifie_le' => 'datetime',
         ];

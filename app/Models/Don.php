@@ -36,6 +36,7 @@ class Don extends Model
         'preuve_chemin',
         'reference_paiement',
         'numero_payeur',
+        'sms_paiement',
         'preuve_hash',
         'statut',
         'verifie_le',
@@ -47,6 +48,7 @@ class Don extends Model
     {
         return [
             'montant' => 'integer',
+            'sms_paiement' => 'encrypted',
             'anonyme' => 'boolean',
             'verifie_le' => 'datetime',
         ];

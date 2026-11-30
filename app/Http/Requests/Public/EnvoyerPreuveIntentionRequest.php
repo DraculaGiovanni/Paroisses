@@ -12,6 +12,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class EnvoyerPreuveIntentionRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        PreuvePaiement::completerReferenceDepuisSms($this);
+    }
+
     public function authorize(): bool
     {
         return true;

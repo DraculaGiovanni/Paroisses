@@ -47,15 +47,20 @@ return [
         'app/Http/Controllers', 'app/Http/Requests', 'app/Http/Resources', 'app/Models', 'app/Services', 'app/Support',
         'app/Policies', 'app/Observers', 'app/Listeners', 'app/Jobs', 'resources/views', 'lang', 'config',
         'resources/js', 'resources/css', 'tailwind.config.js', 'vite.config.js',
+        'app/Http/Middleware', 'app/Providers', 'app/Console', 'app/Actions', 'app/Notifications', 'app/Mail', 'app/Rules', 'app/Enums', 'app/Events',
+        'routes', 'database/migrations', 'database/seeders', 'bootstrap/app.php', 'bootstrap/providers.php', 'composer.json', 'package.json',
     ],
 
     /* Motifs interdits (préfixe, ou joker * avec fnmatch). Le plus fort l'emporte. */
     'niveau_c' => [
         '.env*', '*/.env*',
-        '.git/', '.github/', 'storage/', 'vendor/', 'node_modules/', 'bootstrap/', 'public/', 'tests/',
-        'composer.*', 'package.json', 'package-lock.json', 'artisan',
-        'database/',
-        'routes/',
+        '.git/', 'storage/', 'vendor/', 'node_modules/', 'bootstrap/cache/', 'public/', 'database/content/',
+        'composer.lock', 'package-lock.json', 'auth.json',
+    ],
+
+    'niveau_l' => [
+        'routes/', 'database/', 'tests/', 'bootstrap/', 'app/console/', 'app/providers/',
+        'composer.json', 'package.json',
         // Le module support lui-même et tout ce qui protège l'accès.
         'app/http/controllers/support/', 'app/http/controllers/super/', 'app/http/controllers/auth/',
         'app/http/middleware/', 'app/http/requests/auth/',
@@ -63,7 +68,7 @@ return [
         'app/services/codeeditorservice.php', 'app/services/githubsyncservice.php', 'app/services/explorateurbdd.php',
         'app/services/comptetestservice.php', 'app/support/totp.php', 'app/support/authredirect.php',
         'app/models/user.php', 'app/models/journalauditsupport.php',
-        'app/providers/', 'app/policies/ticketsupportpolicy.php', 'app/policies/userpolicy.php',
+        'app/policies/ticketsupportpolicy.php', 'app/policies/userpolicy.php',
         'config/app.php', 'config/auth.php', 'config/database.php', 'config/filesystems.php', 'config/services.php',
         'config/mail.php', 'config/session.php', 'config/cache.php', 'config/queue.php', 'config/logging.php',
         'config/support*.php', 'config/statistiques.php',

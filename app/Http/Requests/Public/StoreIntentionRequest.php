@@ -19,6 +19,11 @@ class StoreIntentionRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      */
+    protected function prepareForValidation(): void
+    {
+        PreuvePaiement::completerReferenceDepuisSms($this);
+    }
+
     public function authorize(): bool
     {
         return true;

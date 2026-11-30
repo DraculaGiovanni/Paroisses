@@ -49,7 +49,7 @@ charger();
       >
         <span aria-hidden="true" class="w-3 text-xs">{{ ouverts[element.chemin] ? '▾' : '▸' }}</span>
         <span class="min-w-0 flex-1 truncate">{{ element.nom }}</span>
-        <svg v-if="element.niveau === 'C'" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-label="Interdit"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4" /></svg>
+        <svg v-if="interdit(element)" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-label="Interdit"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4" /></svg>
       </button>
       <button
         v-else
@@ -61,8 +61,12 @@ charger();
         <span class="min-w-0 flex-1 truncate">{{ element.nom }}</span>
         <span
           class="shrink-0 rounded px-1.5 text-[10px] font-bold"
-          :class="element.niveau === 'A' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : (element.niveau === 'B' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300')"
-          :title="element.niveau === 'A' ? 'Modifiable en ligne' : (element.niveau === 'B' ? 'Correction par GitHub' : 'Interdit')"
+          :class="{
+            A: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+            B: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+            L: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
+          }[element.niveau] ?? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'"
+          :title="{ A: 'Modifiable en ligne', B: 'Correction par GitHub', L: 'Lecture seule' }[element.niveau] ?? 'Interdit'"
         >{{ element.niveau }}</span>
       </button>
       <ArbreCode v-if="element.type === 'dossier' && ouverts[element.chemin]" :dossier="element.chemin" :profondeur="profondeur + 1" @ouvrir="emit('ouvrir', $event)" />

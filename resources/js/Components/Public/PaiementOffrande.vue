@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
+import ChampSmsPaiement from '@/Components/Public/ChampSmsPaiement.vue';
 import { formatFcfa } from '@/Composables/formatFcfa';
 
 const props = defineProps({
@@ -24,6 +25,7 @@ const form = useForm({
   preuve: null,
   reference_paiement: '',
   numero_payeur: '',
+  sms_paiement: '',
   reference_colis: '',
   form_token: props.paiement.form_token,
 });
@@ -92,6 +94,8 @@ async function copier(numero) {
       </p>
 
       <form class="mt-6 space-y-4" @submit.prevent="envoyer">
+        <ChampSmsPaiement v-model="form.sms_paiement" v-model:reference="form.reference_paiement" :error="form.errors.sms_paiement" />
+
         <div>
           <label for="reference_paiement" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
             Numéro de transaction <span class="text-red-500">*</span>

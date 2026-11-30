@@ -49,6 +49,7 @@ jobs:
   deploiement:
     name: Compilation et envoi FTP
     needs: tests
+    if: vars.DEPLOIEMENT_FTP == 'actif'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,11 +79,11 @@ jobs:
           rm -rf envoi
           mkdir -p envoi/laravel/bootstrap envoi/laravel/database envoi/laravel/resources envoi/public
 
-          # Code Laravel (vers FTP_LARAVEL_DIR) : jamais .env, storage, caches, tests ni sources du front.
+          # Code Laravel (vers FTP_LARAVEL_DIR) : jamais .env, storage, caches ni tests.
           cp -r app config routes vendor envoi/laravel/
           [ -d lang ] && cp -r lang envoi/laravel/
-          cp artisan composer.json envoi/laravel/
-          cp -r resources/views envoi/laravel/resources/
+          cp artisan composer.json package.json tailwind.config.js vite.config.js envoi/laravel/
+          cp -r resources/views resources/js resources/css envoi/laravel/resources/
           cp bootstrap/app.php bootstrap/providers.php envoi/laravel/bootstrap/
           cp -r database/migrations database/seeders database/content envoi/laravel/database/
 
@@ -109,8 +110,6 @@ jobs:
             **/.git*/**
             **/node_modules/**
             tests/**
-            resources/js/**
-            resources/css/**
             public/storage/**
 
       - name: Envoi du dossier public

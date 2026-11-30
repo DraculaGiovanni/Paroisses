@@ -490,6 +490,7 @@ const urlDeuxFacteurs = computed(() => route('support.2fa.verifier', { retour: '
           <Button v-if="modifiable" variant="primary" size="sm" :disabled="!ongletActif.sale" @click="demanderEnregistrement">Enregistrer (Ctrl+S)</Button>
           <Button v-else-if="proposable" variant="gold" size="sm" :disabled="!ongletActif.sale" @click="demanderEnregistrement">Proposer une correction (GitHub)</Button>
         </div>
+        <p v-if="ongletActif?.niveau === 'L'" class="border border-b-0 border-cream-300 bg-sky-50 px-3 py-1.5 text-xs text-sky-900 dark:border-gray-700 dark:bg-sky-900/20 dark:text-sky-100">Lecture seule : ce fichier protège l’accès ou la structure du site. Il se modifie uniquement dans le dépôt GitHub.</p>
         <p v-if="ongletActif?.niveau === 'B'" class="border border-b-0 border-cream-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-gray-700 dark:bg-amber-900/20 dark:text-amber-100">Fichier du front : rien n’est écrit sur le serveur. La correction part sur GitHub et sera en ligne après le déploiement GitHub Actions.</p>
         <p v-if="syntaxe" class="border border-b-0 px-3 py-1.5 text-xs font-semibold" :class="syntaxe.valide ? 'border-green-300 bg-green-50 text-green-900' : 'border-red-300 bg-red-50 text-red-900'" role="status">{{ syntaxe.valide ? 'Syntaxe valide.' : syntaxe.message }}</p>
         <p v-if="info" class="border border-b-0 border-cream-300 bg-cream-50 px-3 py-1.5 text-xs text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" role="status">{{ info }}</p>

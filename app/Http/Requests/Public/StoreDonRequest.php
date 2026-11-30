@@ -12,6 +12,11 @@ use Illuminate\Validation\Rule;
 
 class StoreDonRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        PreuvePaiement::completerReferenceDepuisSms($this);
+    }
+
     public function authorize(): bool
     {
         return true;

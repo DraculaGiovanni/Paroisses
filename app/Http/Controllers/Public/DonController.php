@@ -71,6 +71,7 @@ class DonController extends Controller
             'preuve_chemin' => $chemin,
             'reference_paiement' => PreuvePaiement::normaliserReference($donnees['reference_paiement']),
             'numero_payeur' => $donnees['numero_payeur'] ?? null,
+            'sms_paiement' => $donnees['sms_paiement'] ?? null,
             'preuve_hash' => PreuvePaiement::empreinte($request->file('preuve')),
             'statut' => 'en_attente',
         ]));

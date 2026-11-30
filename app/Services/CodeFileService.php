@@ -14,6 +14,8 @@ class CodeFileService
 
     public const NIVEAU_C = 'C';
 
+    public const NIVEAU_L = 'L';
+
     /**
      * Normalise un chemin relatif et refuse tout ce qui sort du projet.
      */
@@ -55,6 +57,12 @@ class CodeFileService
         foreach (config('support-code.niveau_c') as $motif) {
             if ($this->correspond($chemin, $motif)) {
                 return self::NIVEAU_C;
+            }
+        }
+
+        foreach (config('support-code.niveau_l', []) as $motif) {
+            if ($this->correspond($chemin, $motif)) {
+                return self::NIVEAU_L;
             }
         }
 
@@ -146,6 +154,10 @@ class CodeFileService
             $estDossier = is_dir($absolu.DIRECTORY_SEPARATOR.$nom);
 
             if (! $estDossier && ! $this->extensionPermise($nom)) {
+                continue;
+            }
+
+            if ($this->niveau($chemin.($estDossier ? '/' : '')) === self::NIVEAU_C && ! ($estDossier && $this->contientDuNiveauAB($chemin))) {
                 continue;
             }
 
@@ -293,7 +305,7 @@ class CodeFileService
     {
         $base = strtolower($dossier).'/';
 
-        foreach (array_merge(config('support-code.niveau_a'), config('support-code.niveau_b')) as $motif) {
+        foreach (array_merge(config('support-code.niveau_a'), config('support-code.niveau_b'), config('support-code.niveau_l', [])) as $motif) {
             if (str_starts_with($motif, $base)) {
                 return true;
             }

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Don;
 use App\Models\IntentionMesse;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -95,7 +96,23 @@ final class PreuvePaiement
                 },
             ],
             'numero_payeur' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9][0-9\s().-]{6,28}[0-9]$/'],
+            'sms_paiement' => ['nullable', 'string', 'max:'.SmsMobileMoney::TAILLE_MAX],
         ];
+    }
+
+    public static function completerReferenceDepuisSms(FormRequest $requete): void
+    {
+        $sms = $requete->input('sms_paiement');
+
+        if (! is_string($sms) || trim((string) $requete->input('reference_paiement')) !== '') {
+            return;
+        }
+
+        $identifiant = SmsMobileMoney::identifiant($sms);
+
+        if ($identifiant !== null) {
+            $requete->merge(['reference_paiement' => $identifiant]);
+        }
     }
 
     /**
@@ -111,6 +128,7 @@ final class PreuvePaiement
             'reference_paiement.required' => 'Le numéro de transaction est obligatoire : il figure dans le SMS de confirmation de votre paiement.',
             'reference_paiement.regex' => 'Le numéro de transaction doit contenir 6 à 40 lettres ou chiffres.',
             'numero_payeur.regex' => 'Le numéro de téléphone du payeur n’est pas valide.',
+            'sms_paiement.max' => 'Le SMS est trop long : 1 000 caractères au plus.',
         ];
     }
 

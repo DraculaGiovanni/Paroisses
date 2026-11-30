@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -28,8 +29,12 @@ class CodeController extends Controller
         private readonly AuditSupport $audit,
     ) {}
 
-    public function page(): Response
+    public function page(Request $request): Response|SymfonyResponse
     {
+        if ($request->header('X-Inertia')) {
+            return Inertia::location($request->fullUrl());
+        }
+
         return Inertia::render('Support/Editeur', [
             'taille_max' => config('support-code.taille_max_octets'),
             'github_actif' => $this->github->actif(),

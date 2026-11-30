@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
+import ChampSmsPaiement from '@/Components/Public/ChampSmsPaiement.vue';
 import Card from '@/Components/UI/Card.vue';
 import ThemeToggle from '@/Components/UI/ThemeToggle.vue';
 import { accentVars } from '@/Composables/accent';
@@ -28,6 +29,7 @@ const form = useForm({
   moyen_paiement: '',
   reference_paiement: '',
   numero_payeur: '',
+  sms_paiement: '',
   preuve: null,
   reference_colis: '',
   form_token: props.form_token,
@@ -50,7 +52,7 @@ function envoyer() {
     forceFormData: true,
     preserveScroll: true,
     onSuccess: () => {
-      form.reset('montant', 'nom_donateur', 'moyen_paiement', 'reference_paiement', 'numero_payeur', 'preuve');
+      form.reset('montant', 'nom_donateur', 'moyen_paiement', 'reference_paiement', 'numero_payeur', 'sms_paiement', 'preuve');
       apercu.value = null;
     },
   });
@@ -220,6 +222,8 @@ async function copier(numero) {
             <option v-for="option in optionsMoyens" :key="option.valeur" :value="option.valeur">{{ option.libelle }}</option>
           </select>
           <p v-if="form.errors.moyen_paiement" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ form.errors.moyen_paiement }}</p>
+
+          <ChampSmsPaiement v-model="form.sms_paiement" v-model:reference="form.reference_paiement" :error="form.errors.sms_paiement" class="mt-4" />
 
           <label class="mt-4 block text-sm font-medium text-gray-800 dark:text-gray-200" for="reference_paiement">
             Numéro de transaction <span class="text-red-500">*</span>

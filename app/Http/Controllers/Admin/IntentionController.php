@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Intention\TransitionIntentionRequest;
 use App\Models\Horaire;
 use App\Models\IntentionMesse;
+use App\Models\MoyenPaiement;
 use App\Models\TypeMesse;
 use App\Support\HoraireOption;
 use App\Support\PreuvePaiement;
+use App\Support\SmsMobileMoney;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +85,16 @@ class IntentionController extends Controller
                     'a_preuve' => $intention->preuve_chemin !== null,
                     'reference' => $intention->reference_paiement,
                     'numero_payeur' => $intention->numero_payeur,
+                    'sms' => $intention->sms_paiement,
+                    'verification_sms' => $intention->sms_paiement !== null
+                        ? SmsMobileMoney::verifier(
+                            $intention->sms_paiement,
+                            (int) $intention->montant,
+                            MoyenPaiement::forParoisse($intention->paroisse_id)->get(['id', 'paroisse_id', 'numero', 'titulaire']),
+                            $intention->reference_paiement,
+                            $intention->preuve_envoyee_le ?? $intention->created_at ?? now(),
+                        )
+                        : null,
                     'preuve_envoyee_le' => $intention->preuve_envoyee_le?->toIso8601String(),
                     'verifie_le' => $intention->paiement_verifie_le?->toIso8601String(),
                     'motif_refus' => $intention->paiement_motif_refus,

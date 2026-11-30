@@ -7,6 +7,7 @@ use App\Models\CauseDon;
 use App\Models\Don;
 use App\Models\MoyenPaiement;
 use App\Support\PreuvePaiement;
+use App\Support\SmsMobileMoney;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -28,6 +29,8 @@ class DonController extends Controller
         $statut = $request->string('statut')->toString();
         $cause = $request->integer('cause');
 
+        $moyens = MoyenPaiement::query()->get(['id', 'paroisse_id', 'numero', 'titulaire']);
+
         $dons = Don::query()
             ->with('cause:id,titre')
             ->when(array_key_exists($statut, Don::STATUTS), fn ($query) => $query->where('statut', $statut))
@@ -36,6 +39,10 @@ class DonController extends Controller
             ->paginate(20)
             ->withQueryString()
             ->through(fn (Don $don): array => [
+                'sms' => $don->sms_paiement,
+                'verification_sms' => $don->sms_paiement !== null
+                    ? SmsMobileMoney::verifier($don->sms_paiement, $don->montant, $moyens, $don->reference_paiement, $don->created_at ?? now())
+                    : null,
                 'id' => $don->id,
                 'cause' => $don->cause?->titre,
                 'montant' => $don->montant,

@@ -148,6 +148,7 @@
                     <p v-if="intention.paiement.numero_payeur" class="mt-1 text-gray-900 dark:text-white">
                         Numéro du payeur : <strong>{{ intention.paiement.numero_payeur }}</strong>
                     </p>
+                    <VerificationSms v-if="intention.paiement.sms && intention.paiement.verification_sms" :sms="intention.paiement.sms" :verification="intention.paiement.verification_sms" />
                     <p class="mt-2 text-gray-700 dark:text-gray-300">
                         Une capture d'écran peut être falsifiée. Retrouvez cette transaction dans le SMS ou le relevé du compte de la paroisse
                         et comparez le montant, la référence et l'expéditeur avant de valider.
@@ -334,6 +335,7 @@ import PageHeader from '@/Components/UI/PageHeader.vue';
 import Card from '@/Components/UI/Card.vue';
 import Button from '@/Components/UI/Button.vue';
 import Badge from '@/Components/UI/Badge.vue';
+import VerificationSms from '@/Components/Admin/VerificationSms.vue';
 import Input from '@/Components/UI/Input.vue';
 import Select from '@/Components/UI/Select.vue';
 import Textarea from '@/Components/UI/Textarea.vue';

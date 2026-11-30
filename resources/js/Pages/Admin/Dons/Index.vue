@@ -6,6 +6,7 @@ import PageHeader from '@/Components/UI/PageHeader.vue';
 import Card from '@/Components/UI/Card.vue';
 import Button from '@/Components/UI/Button.vue';
 import Badge from '@/Components/UI/Badge.vue';
+import VerificationSms from '@/Components/Admin/VerificationSms.vue';
 import Input from '@/Components/UI/Input.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
 import Modal from '@/Components/UI/Modal.vue';
@@ -186,6 +187,7 @@ const formatDate = (valeur) => new Date(valeur).toLocaleString('fr-FR', { day: '
               <p v-if="don.reference" class="text-sm text-gray-900 dark:text-white">
                 Transaction : <strong class="font-mono">{{ don.reference }}</strong><span v-if="don.numero_payeur"> · payeur {{ don.numero_payeur }}</span>
               </p>
+              <VerificationSms v-if="don.sms && don.verification_sms" :sms="don.sms" :verification="don.verification_sms" />
               <p v-if="don.statut === 'refuse' && don.motif_refus" class="text-sm text-red-700 dark:text-red-300">Motif : {{ don.motif_refus }}</p>
             </div>
             <Badge :variant="VARIANTES[don.statut] ?? 'default'" size="sm">{{ don.statut_label }}</Badge>

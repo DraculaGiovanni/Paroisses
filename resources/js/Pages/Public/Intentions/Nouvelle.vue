@@ -85,6 +85,7 @@
               La paroisse n'a pas encore indiqué de numéro de paiement. Contactez-la avant d'envoyer votre demande.
             </p>
 
+            <ChampSmsPaiement v-model="form.sms_paiement" v-model:reference="form.reference_paiement" :error="form.errors.sms_paiement" />
             <Input
               id="reference_paiement"
               v-model="form.reference_paiement"
@@ -236,6 +237,7 @@
 import { computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Button from '@/Components/UI/Button.vue';
+import ChampSmsPaiement from '@/Components/Public/ChampSmsPaiement.vue';
 import Input from '@/Components/UI/Input.vue';
 import Select from '@/Components/UI/Select.vue';
 import Textarea from '@/Components/UI/Textarea.vue';
@@ -262,6 +264,7 @@ const form = useForm({
   horaire_id: '',
   reference_paiement: '',
   numero_payeur: '',
+  sms_paiement: '',
   preuve: null,
   reference_colis: '',
   form_token: props.form_token,

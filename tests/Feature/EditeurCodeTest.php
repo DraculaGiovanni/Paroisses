@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\JournalAuditSupport;
 use App\Models\User;
 use App\Models\VersionCode;
@@ -106,14 +107,31 @@ class EditeurCodeTest extends TestCase
 
     public function test_les_fichiers_sensibles_et_les_extensions_interdites_sont_inaccessibles(): void
     {
-        foreach (['.env', 'storage/logs/x.php', 'vendor/lib/a.php', 'config/app.php', 'database/migrations/x.php', 'app/Http/Controllers/Support/Secret.php', 'app/Services/note.txt'] as $chemin) {
+        foreach (['.env', 'storage/logs/x.php', 'vendor/lib/a.php', 'app/Services/note.txt'] as $chemin) {
             $this->actingAsSupport()->getJson(route('support.code.fichier', ['chemin' => $chemin]))->assertNotFound();
         }
 
         $this->actingAsSupport()->getJson(route('support.code.arborescence', ['dossier' => 'vendor']))->assertNotFound();
-        $this->actingAsSupport()->getJson(route('support.code.arborescence', ['dossier' => 'app/Http/Controllers/Support']))->assertNotFound();
         $this->actingAsSupport()->getJson(route('support.code.arborescence', ['dossier' => 'app/Services']))->assertOk()
             ->assertJsonMissing(['nom' => 'note.txt']);
+        $this->actingAsSupport()->getJson(route('support.code.arborescence', ['dossier' => '']))->assertOk()
+            ->assertJsonMissing(['nom' => '.env'])->assertJsonMissing(['nom' => 'vendor'])->assertJsonMissing(['nom' => 'storage']);
+    }
+
+    public function test_les_fichiers_proteges_se_lisent_sans_se_modifier(): void
+    {
+        foreach (['config/app.php', 'database/migrations/x.php', 'app/Http/Controllers/Support/Secret.php'] as $chemin) {
+            $this->actingAsSupport()->getJson(route('support.code.fichier', ['chemin' => $chemin]))
+                ->assertOk()->assertJsonPath('niveau', 'L')->assertJsonPath('modifiable', false);
+
+            $this->actingAsSupport()->putJson(route('support.code.enregistrer'), [
+                'chemin' => $chemin, 'code' => "<?php\n", 'hash_avant' => str_repeat('a', 64), 'message' => 'Modification interdite',
+            ])->assertForbidden();
+        }
+
+        $this->actingAsSupport()->getJson(route('support.code.arborescence', ['dossier' => 'app/Http/Controllers/Support']))->assertOk()
+            ->assertJsonFragment(['nom' => 'Secret.php', 'niveau' => 'L']);
+        $this->assertSame("<?php\n\nreturn [];\n", file_get_contents($this->racine.'/config/app.php'));
     }
 
     public function test_les_fichiers_trop_gros_sont_refuses(): void
@@ -228,7 +246,7 @@ $a = 1;
             'chemin' => 'resources/js/Pages/Test.vue', 'code' => 'x', 'hash_avant' => str_repeat('a', 64), 'message' => 'Modification interdite',
         ])->assertForbidden();
 
-        foreach (['.env', 'config/app.php', 'vendor/lib/a.php', 'database/migrations/x.php'] as $chemin) {
+        foreach (['.env', 'vendor/lib/a.php', 'storage/logs/x.php'] as $chemin) {
             $this->actingAsSupport()->putJson(route('support.code.enregistrer'), [
                 'chemin' => $chemin, 'code' => 'x', 'hash_avant' => str_repeat('a', 64), 'message' => 'Modification interdite',
             ])->assertNotFound();
@@ -251,12 +269,25 @@ $a = 1;
         $this->assertSame($lecture['contenu'], file_get_contents($this->racine.'/app/Services/Calcul.php'));
     }
 
-    public function test_la_recherche_ne_voit_que_les_niveaux_a_et_b(): void
+    public function test_la_recherche_ne_voit_jamais_les_fichiers_caches(): void
     {
         $this->actingAsSupport()->getJson(route('support.code.recherche', ['q' => 'APP_KEY', 'type' => 'contenu']))->assertOk()->assertJsonCount(0, 'resultats');
-        $this->actingAsSupport()->getJson(route('support.code.recherche', ['q' => 'Secret', 'type' => 'nom']))->assertOk()->assertJsonCount(0, 'resultats');
+        $this->actingAsSupport()->getJson(route('support.code.recherche', ['q' => 'Secret', 'type' => 'nom']))->assertOk()->assertJsonPath('resultats.0.niveau', 'L');
         $this->actingAsSupport()->getJson(route('support.code.recherche', ['q' => 'Calcul', 'type' => 'nom']))->assertOk()->assertJsonPath('resultats.0.chemin', 'app/Services/Calcul.php');
         $this->actingAsSupport()->getJson(route('support.code.recherche', ['q' => 'Bonjour', 'type' => 'contenu']))->assertOk()->assertJsonPath('resultats.0.niveau', 'B');
+    }
+
+    public function test_l_editeur_s_ouvre_toujours_en_page_complete_pour_autoriser_monaco(): void
+    {
+        $entetes = ['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()) ?? ''];
+
+        $this->actingAsSupport()->get(route('support.accueil'), $entetes)->assertOk();
+        $this->actingAsSupport()->get(route('support.editeur'), $entetes)
+            ->assertStatus(409)->assertHeader('X-Inertia-Location', route('support.editeur'));
+
+        $politique = (string) $this->actingAsSupport()->get(route('support.editeur'))->assertOk()->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString('https://cdn.jsdelivr.net', $politique);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', (string) $this->actingAsSupport()->get(route('support.accueil'))->headers->get('Content-Security-Policy'));
     }
 
     public function test_seul_le_support_accede_a_l_editeur(): void
